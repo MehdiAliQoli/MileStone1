@@ -1,1 +1,5 @@
 logs/
+
+warehouse/*.duckdb
+__pycache__/
+*.pyc

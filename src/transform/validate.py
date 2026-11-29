@@ -33,21 +33,39 @@ ORPHANS = {   # these should all be 0
 
 def main():
     con = connect()
-    print("== reconciliation")
-    for name, duck_sql, pg_sql in CHECKS:
-        a = con.execute(duck_sql).fetchone()[0]
-        b = pg_scalar(pg_sql)
-        ok = abs(float(a or 0) - float(b or 0)) < 0.01
-        print(f"[{'PASS' if ok else 'FAIL'}] {name}: mart={a} source={b}")
-    print("== orphans / quality (expect 0)")
-    for name, sql in ORPHANS.items():
-        n = con.execute(sql).fetchone()[0]
-        print(f"[{'OK  ' if n == 0 else 'LOOK'}] {name}: {n}")
-    print("== table sizes")
-    for t in ("dim_date", "dim_medicine", "dim_pharmacy", "dim_hospital", "dim_warehouse_lot",
-              "dim_sales_junk", "fact_pharmacy_sales", "fact_hospital_demand"):
-        print(f"{t}: {con.execute(f'SELECT count(*) FROM {t}').fetchone()[0]}")
-    con.close()
+    failures = []
+    try:
+        print("== reconciliation")
+        for name, duck_sql, pg_sql in CHECKS:
+            a = con.execute(duck_sql).fetchone()[0]
+            b = pg_scalar(pg_sql)
+            difference = float(a or 0) - float(b or 0)
+            if abs(difference) < 0.01:
+                status = "PASS"
+            elif difference > 0:
+                status = "WARN"
+            else:
+                status = "FAIL"
+                failures.append(name)
+            detail = (
+                " (mart has history beyond current staging)"
+                if status == "WARN"
+                else ""
+            )
+            print(f"[{status}] {name}: mart={a} source={b}{detail}")
+        print("== orphans / quality (expect 0)")
+        for name, query in ORPHANS.items():
+            n = con.execute(query).fetchone()[0]
+            print(f"[{'OK  ' if n == 0 else 'LOOK'}] {name}: {n}")
+        print("== table sizes")
+        for table in ("dim_date", "dim_medicine", "dim_pharmacy", "dim_hospital", "dim_warehouse_lot",
+                      "dim_sales_junk", "fact_pharmacy_sales", "fact_hospital_demand"):
+            print(f"{table}: {con.execute(f'SELECT count(*) FROM {table}').fetchone()[0]}")
+    finally:
+        con.close()
+
+    if failures:
+        raise RuntimeError("Mart reconciliation failed: " + "; ".join(failures))
 
 
 if __name__ == "__main__":

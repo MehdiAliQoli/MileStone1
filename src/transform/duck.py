@@ -41,6 +41,14 @@ def _fetch_slice(table, last_row_id):
     buf = io.StringIO()
     try:
         with conn.cursor() as cur:
+            cur.execute(f"SELECT max(_row_id) FROM {table}")
+            source_max_row_id = cur.fetchone()[0]
+            if source_max_row_id is not None and source_max_row_id < last_row_id:
+                print(
+                    f"[reset] {table} source row IDs end at {source_max_row_id}, "
+                    f"below watermark {last_row_id}; rereading the current staging table"
+                )
+                last_row_id = 0
             cur.copy_expert(
                 f"COPY (SELECT * FROM {table} WHERE _row_id > {int(last_row_id)} "
                 f"ORDER BY _row_id) TO STDOUT WITH (FORMAT csv, HEADER true)", buf)

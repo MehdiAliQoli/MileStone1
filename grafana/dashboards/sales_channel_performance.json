@@ -1,0 +1,223 @@
+{
+  "id": null,
+  "uid": "pharma-sales-performance",
+  "title": "Sales Channel Performance",
+  "tags": ["pharma", "milestone-2"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "time": { "from": "now-10y", "to": "now+1y" },
+  "editable": false,
+  "graphTooltip": 1,
+  "annotations": { "list": [] },
+  "templating": {
+    "list": [
+      {
+        "name": "sales_channel",
+        "label": "Sales channel",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "query": "SELECT DISTINCT sales_channel FROM bi_sales_channel_monthly ORDER BY 1",
+        "definition": "SELECT DISTINCT sales_channel FROM bi_sales_channel_monthly ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "options": [],
+        "hide": 0
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 0, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Headline KPIs</div>"
+      }
+    },
+    {
+      "id": 2,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #7DB3FF;padding-bottom:4px\">Side KPIs</div>"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Net sales",
+      "description": "Total net sales for the selected time range and sales channels.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(net_sales_usd), 0)::double precision AS value FROM bi_sales_channel_monthly WHERE $__timeFilter(sales_month) AND sales_channel IN ($sales_channel)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#2563EB" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Gross margin",
+      "description": "Net sales less cost of goods sold for the selected period.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 5, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(gross_margin_usd), 0)::double precision AS value FROM bi_sales_channel_monthly WHERE $__timeFilter(sales_month) AND sales_channel IN ($sales_channel)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#16A34A" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Gross margin %",
+      "description": "Gross margin as a percentage of net sales.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 10, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(100.0 * SUM(gross_margin_usd) / NULLIF(SUM(net_sales_usd), 0), 0)::double precision AS value FROM bi_sales_channel_monthly WHERE $__timeFilter(sales_month) AND sales_channel IN ($sales_channel)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "percent", "decimals": 1, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#8B5CF6" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Units sold",
+      "description": "Total packs sold for the selected period and channels.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 15, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(units_sold), 0)::double precision AS value FROM bi_sales_channel_monthly WHERE $__timeFilter(sales_month) AND sales_channel IN ($sales_channel)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#F59E0B" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Txns",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 20, "y": 2, "w": 4, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(transactions), 0)::double precision AS value FROM bi_sales_channel_monthly WHERE $__timeFilter(sales_month) AND sales_channel IN ($sales_channel)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#7DB3FF" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 28 } }
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Avg ticket",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 20, "y": 7, "w": 4, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(net_sales_usd) / NULLIF(SUM(transactions), 0), 0)::double precision AS value FROM bi_sales_channel_monthly WHERE $__timeFilter(sales_month) AND sales_channel IN ($sales_channel)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 2, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#D97706" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 28 } }
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Channels",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 20, "y": 12, "w": 4, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COUNT(DISTINCT sales_channel)::double precision AS value FROM bi_sales_channel_monthly WHERE $__timeFilter(sales_month) AND sales_channel IN ($sales_channel)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#3B82F6" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 28 } }
+    },
+    {
+      "id": 10,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 7, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Sales trends</div>"
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Net sales trend by channel",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 9, "w": 12, "h": 9 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT sales_month AS \"time\", sales_channel AS metric, SUM(net_sales_usd)::double precision AS value FROM bi_sales_channel_monthly WHERE $__timeFilter(sales_month) AND sales_channel IN ($sales_channel) GROUP BY sales_month, sales_channel ORDER BY sales_month, sales_channel"
+      }],
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "color": { "mode": "palette-classic" } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi", "sort": "desc" } }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Monthly gross margin",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 12, "y": 9, "w": 8, "h": 9 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT sales_month AS \"time\", SUM(gross_margin_usd)::double precision AS \"Gross margin\" FROM bi_sales_channel_monthly WHERE $__timeFilter(sales_month) AND sales_channel IN ($sales_channel) GROUP BY sales_month ORDER BY sales_month"
+      }],
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "color": { "mode": "fixed", "fixedColor": "#16A34A" } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "hidden", "placement": "bottom", "showLegend": false }, "tooltip": { "mode": "single", "sort": "desc" } }
+    },
+    {
+      "id": 13,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 18, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Monthly sales detail</div>"
+      }
+    },
+    {
+      "id": 14,
+      "type": "table",
+      "title": "Sales by month and channel",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 20, "w": 20, "h": 10 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT year_month, sales_month, sales_channel, net_sales_usd, gross_margin_usd, ROUND(100.0 * gross_margin_usd / NULLIF(net_sales_usd, 0), 2) AS gross_margin_pct, units_sold, transactions FROM bi_sales_channel_monthly WHERE $__timeFilter(sales_month) AND sales_channel IN ($sales_channel) ORDER BY sales_month DESC, net_sales_usd DESC"
+      }],
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "options": { "showHeader": true, "cellHeight": "sm" }
+    }
+  ]
+}

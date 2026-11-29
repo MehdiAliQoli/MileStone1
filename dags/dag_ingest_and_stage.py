@@ -7,7 +7,10 @@ from airflow.operators.trigger_dagrun import TriggerDagRunOperator
 
 def ingest_landing_files():
     from src.config import LANDING_DIR
+    from src.ingestion.db import init_schema
     from src.ingestion.loader import load_file
+
+    init_schema()
     files = sorted(LANDING_DIR.glob("0*_*.csv"))
     print(f"{len(files)} file(s) in landing")
     for f in files:

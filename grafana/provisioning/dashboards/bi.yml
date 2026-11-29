@@ -1,0 +1,11 @@
+apiVersion: 1
+providers:
+  - name: Pharma BI
+    orgId: 1
+    folder: Pharma BI
+    type: file
+    disableDeletion: true
+    updateIntervalSeconds: 30
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards
