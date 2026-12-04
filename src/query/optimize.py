@@ -7,14 +7,20 @@ from src.query.run_query import run_and_log
 from src.transform.duck import connect, run_sql_file
 
 INDEXES = [
-    ("idx_sales_date",      "fact_pharmacy_sales",  "sales_date_key"),
-    ("idx_sales_medicine",  "fact_pharmacy_sales",  "medicine_key"),
-    ("idx_sales_junk",      "fact_pharmacy_sales",  "sales_junk_key"),
-    ("idx_demand_month",    "fact_hospital_demand", "demand_month_key"),
-    ("idx_demand_medicine", "fact_hospital_demand", "medicine_key"),
+    ("idx_sales_date",      "fact_pharmacy_sales",        "sales_date_key"),
+    ("idx_sales_medicine",  "fact_pharmacy_sales",        "medicine_key"),
+    ("idx_sales_junk",      "fact_pharmacy_sales",        "sales_junk_key"),
+    ("idx_demand_month",    "fact_hospital_demand",       "demand_month_key"),
+    ("idx_demand_medicine", "fact_hospital_demand",       "medicine_key"),
+    ("idx_inv_snap_date",   "fact_inventory_snapshot",    "snapshot_date_key"),
+    ("idx_inv_warehouse",   "fact_inventory_snapshot",    "warehouse_key"),
+    ("idx_inv_medicine",    "fact_inventory_snapshot",    "medicine_key"),
+    ("idx_deliv_dispatch",  "fact_manufacturer_delivery", "dispatch_date_key"),
+    ("idx_deliv_warehouse", "fact_manufacturer_delivery", "warehouse_key"),
 ]
 
 PARQUET_DIR = WAREHOUSE_DIR / "parquet" / "fact_sales"
+INV_PARQUET_DIR = WAREHOUSE_DIR / "parquet" / "fact_inventory_snapshot"
 
 
 def create_indexes(con):
@@ -32,8 +38,34 @@ def drop_indexes(con):
 def refresh_summaries(con):
     """Rebuild summary tables. Airflow runs this after every transform."""
     run_sql_file(con, "sql/summary/create_summaries.sql")
-    for t in ("agg_sales_monthly", "agg_demand_monthly"):
-        print(f"{t}: {con.execute(f'SELECT count(*) FROM {t}').fetchone()[0]} rows")
+    for t in (
+        "agg_sales_monthly",
+        "agg_demand_monthly",
+        "agg_inventory_daily_warehouse",
+        "agg_near_expiry_latest",
+        "agg_replenishment_otif_monthly",
+    ):
+        print(f"{t}: {con.execute(f'SELECT count(*) FROM {t}').fetchall()[0][0]} rows")
+
+
+def export_inventory_partitioned_parquet(con):
+    """Partition fact_inventory_snapshot by SnapshotDate as required by Phase 2."""
+    INV_PARQUET_DIR.parent.mkdir(parents=True, exist_ok=True)
+    if INV_PARQUET_DIR.exists():
+        shutil.rmtree(INV_PARQUET_DIR, ignore_errors=True)
+
+    path = INV_PARQUET_DIR.as_posix()
+    con.execute(f"""
+        COPY (
+            SELECT f.*, d.full_date AS snapshot_date
+            FROM fact_inventory_snapshot f
+            JOIN dim_snapshot_date d ON d.date_key = f.snapshot_date_key
+        )
+        TO '{path}' (FORMAT PARQUET, PARTITION_BY (snapshot_date), OVERWRITE_OR_IGNORE true)
+    """)
+    n_files = sum(1 for _ in INV_PARQUET_DIR.rglob("*.parquet"))
+    print(f"exported partitioned inventory Parquet: {n_files} files in {path}")
+    return path
 
 
 def export_partitioned_parquet(con):

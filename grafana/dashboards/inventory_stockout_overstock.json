@@ -1,0 +1,266 @@
+{
+  "id": null,
+  "uid": "pharma-inventory-stockout",
+  "title": "Warehouse Stockout & Overstock Monitoring",
+  "tags": ["pharma", "phase-2", "inventory"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "time": { "from": "now-10y", "to": "now+2y" },
+  "editable": false,
+  "graphTooltip": 1,
+  "annotations": { "list": [] },
+  "templating": {
+    "list": [
+      {
+        "name": "region",
+        "label": "Region",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "query": "SELECT DISTINCT region FROM bi_inventory_warehouse_daily ORDER BY 1",
+        "definition": "SELECT DISTINCT region FROM bi_inventory_warehouse_daily ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "name": "warehouse_id",
+        "label": "Warehouse",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "query": "SELECT DISTINCT warehouse_name AS \"__text\", warehouse_id AS \"__value\" FROM bi_inventory_warehouse_daily WHERE warehouse_id IS NOT NULL ORDER BY 1",
+        "definition": "SELECT DISTINCT warehouse_name AS \"__text\", warehouse_id AS \"__value\" FROM bi_inventory_warehouse_daily WHERE warehouse_id IS NOT NULL ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "name": "therapeutic_class",
+        "label": "Therapeutic class",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "query": "SELECT DISTINCT therapeutic_class FROM bi_inventory_warehouse_daily ORDER BY 1",
+        "definition": "SELECT DISTINCT therapeutic_class FROM bi_inventory_warehouse_daily ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "options": [],
+        "hide": 0
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 0, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Headline KPIs · Latest Snapshot</div>"
+      }
+    },
+    {
+      "id": 2,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #7DB3FF;padding-bottom:4px\">Side KPIs</div>"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Closing stock (packs)",
+      "description": "Total closing inventory packs on the latest snapshot date.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(total_closing_packs), 0)::double precision AS value FROM bi_inventory_warehouse_daily WHERE snapshot_date = (SELECT max(snapshot_date) FROM bi_inventory_warehouse_daily WHERE $__timeFilter(snapshot_date)) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#2563EB" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Stockout lots",
+      "description": "Warehouse lots with zero closing stock on the latest snapshot date.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 5, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(stockout_lots), 0)::double precision AS value FROM bi_inventory_warehouse_daily WHERE snapshot_date = (SELECT max(snapshot_date) FROM bi_inventory_warehouse_daily WHERE $__timeFilter(snapshot_date)) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#EF4444" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Overstock lots",
+      "description": "Warehouse lots whose closing quantity exceeds allocated bin capacity.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 10, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(overstock_lots), 0)::double precision AS value FROM bi_inventory_warehouse_daily WHERE snapshot_date = (SELECT max(snapshot_date) FROM bi_inventory_warehouse_daily WHERE $__timeFilter(snapshot_date)) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#F59E0B" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Bin utilization %",
+      "description": "Closing stock as a percentage of total allocated bin capacity.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 15, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(100.0 * SUM(total_closing_packs) / NULLIF(SUM(total_bin_capacity_packs), 0), 0)::double precision AS value FROM bi_inventory_warehouse_daily WHERE snapshot_date = (SELECT max(snapshot_date) FROM bi_inventory_warehouse_daily WHERE $__timeFilter(snapshot_date)) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "percent", "decimals": 1, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#8B5CF6" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Stockout risk lots",
+      "description": "Lots at or below 15% of allocated bin capacity (including full stockouts).",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 20, "y": 2, "w": 4, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(stockout_risk_lots), 0)::double precision AS value FROM bi_inventory_warehouse_daily WHERE snapshot_date = (SELECT max(snapshot_date) FROM bi_inventory_warehouse_daily WHERE $__timeFilter(snapshot_date)) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#D97706" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 28 } }
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Available packs",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 20, "y": 7, "w": 4, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(total_available_packs), 0)::double precision AS value FROM bi_inventory_warehouse_daily WHERE snapshot_date = (SELECT max(snapshot_date) FROM bi_inventory_warehouse_daily WHERE $__timeFilter(snapshot_date)) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#16A34A" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 28 } }
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Warehouses",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 20, "y": 12, "w": 4, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COUNT(DISTINCT warehouse_id)::double precision AS value FROM bi_inventory_warehouse_daily WHERE $__timeFilter(snapshot_date) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#7DB3FF" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 28 } }
+    },
+    {
+      "id": 10,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 7, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Stockout vs. Overstock Threshold Monitoring</div>"
+      }
+    },
+    {
+      "id": 11,
+      "type": "barchart",
+      "title": "Stockout vs. Overstock rate (%) by warehouse (latest snapshot)",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 9, "w": 11, "h": 9 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT warehouse_name, ROUND(100.0 * SUM(stockout_lots) / NULLIF(SUM(snapshot_lots), 0), 2)::double precision AS \"Stockout %\", ROUND(100.0 * SUM(overstock_lots) / NULLIF(SUM(snapshot_lots), 0), 2)::double precision AS \"Overstock %\" FROM bi_inventory_warehouse_daily WHERE snapshot_date = (SELECT max(snapshot_date) FROM bi_inventory_warehouse_daily WHERE $__timeFilter(snapshot_date)) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class) GROUP BY warehouse_name ORDER BY \"Stockout %\" DESC"
+      }],
+      "fieldConfig": {
+        "defaults": { "unit": "percent", "min": 0 },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Stockout %" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#EF4444" } }] },
+          { "matcher": { "id": "byName", "options": "Overstock %" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#F59E0B" } }] }
+        ]
+      },
+      "options": { "orientation": "horizontal", "xField": "warehouse_name", "showValue": "auto", "stacking": "none", "groupWidth": 0.7, "barWidth": 0.9, "tooltip": { "mode": "multi", "sort": "desc" }, "legend": { "showLegend": true, "placement": "bottom" } }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Daily stockout vs. overstock lots trend",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 11, "y": 9, "w": 9, "h": 9 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT snapshot_date AS \"time\", SUM(stockout_lots)::double precision AS \"Stockout lots\", SUM(overstock_lots)::double precision AS \"Overstock lots\" FROM bi_inventory_warehouse_daily WHERE $__timeFilter(snapshot_date) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class) GROUP BY snapshot_date ORDER BY snapshot_date"
+      }],
+      "fieldConfig": {
+        "defaults": { "unit": "short", "min": 0 },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Stockout lots" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#EF4444" } }] },
+          { "matcher": { "id": "byName", "options": "Overstock lots" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#F59E0B" } }] }
+        ]
+      },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi", "sort": "desc" } }
+    },
+    {
+      "id": 13,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 18, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Regional Warehouse Threshold Detail</div>"
+      }
+    },
+    {
+      "id": 14,
+      "type": "table",
+      "title": "Latest inventory threshold status by regional warehouse",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 20, "w": 20, "h": 11 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT snapshot_date, region, warehouse_id, warehouse_name, SUM(snapshot_lots) AS active_lots, SUM(total_closing_packs) AS closing_packs, SUM(total_available_packs) AS available_packs, SUM(total_bin_capacity_packs) AS bin_capacity_packs, ROUND(100.0 * SUM(total_closing_packs) / NULLIF(SUM(total_bin_capacity_packs), 0), 1) AS bin_utilization_pct, SUM(stockout_lots) AS stockout_lots, SUM(stockout_risk_lots) AS stockout_risk_lots, SUM(overstock_lots) AS overstock_lots, ROUND(100.0 * SUM(stockout_lots) / NULLIF(SUM(snapshot_lots), 0), 2) AS stockout_rate_pct, ROUND(100.0 * SUM(overstock_lots) / NULLIF(SUM(snapshot_lots), 0), 2) AS overstock_rate_pct FROM bi_inventory_warehouse_daily WHERE snapshot_date = (SELECT max(snapshot_date) FROM bi_inventory_warehouse_daily WHERE $__timeFilter(snapshot_date)) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class) GROUP BY snapshot_date, region, warehouse_id, warehouse_name ORDER BY stockout_lots DESC, overstock_lots DESC"
+      }],
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "options": { "showHeader": true, "cellHeight": "sm" }
+    }
+  ]
+}

@@ -112,7 +112,9 @@ def load_file(path, move=True, detected_at=None):
     try:
         table = resolve_table(name)
         if table is None:
-            raise ValueError(f"No staging table mapped for file '{name}' (prefix not 01_/05_/06_)")
+            raise ValueError(
+                f"No staging table mapped for file '{name}' (prefix not 01_/02_/03_/04_/05_/06_)"
+            )
 
         df = read_file(path)
         rows_read = len(df)

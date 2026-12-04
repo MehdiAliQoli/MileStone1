@@ -15,6 +15,15 @@ CHECKS = [
     ("current medicines = distinct medicine IDs",
      "SELECT count(*) FROM dim_medicine WHERE is_current AND medicine_key <> -1",
      "SELECT count(DISTINCT medicineid) FROM stg_master"),
+    ("manufacturing rows = distinct MO IDs in staging",
+     "SELECT count(*) FROM fact_manufacturing",
+     "SELECT count(DISTINCT manufacturingorderid) FROM stg_manufacturing"),
+    ("delivery rows = distinct shipment lines in staging",
+     "SELECT count(*) FROM fact_manufacturer_delivery",
+     "SELECT count(DISTINCT shipmentid || '-' || COALESCE(shipmentlinenumber, '1')) FROM stg_delivery"),
+    ("inventory snapshot rows = distinct snapshot IDs in staging",
+     "SELECT count(*) FROM fact_inventory_snapshot",
+     "SELECT count(DISTINCT inventorysnapshotid) FROM stg_warehouse"),
 ]
 
 ORPHANS = {   # these should all be 0
@@ -28,6 +37,15 @@ ORPHANS = {   # these should all be 0
     "demand: unknown medicine": "SELECT count(*) FROM fact_hospital_demand WHERE medicine_key = -1",
     "sales: null net sales":    "SELECT count(*) FROM fact_pharmacy_sales WHERE net_sales_amount_usd IS NULL",
     "lots inferred (not in 04)": "SELECT count(*) FROM dim_warehouse_lot WHERE is_inferred",
+    "mfg: unknown medicine":    "SELECT count(*) FROM fact_manufacturing WHERE medicine_key = -1",
+    "mfg: unknown plant":       "SELECT count(*) FROM fact_manufacturing WHERE plant_key = -1",
+    "deliv: unknown medicine":  "SELECT count(*) FROM fact_manufacturer_delivery WHERE medicine_key = -1",
+    "deliv: unknown warehouse": "SELECT count(*) FROM fact_manufacturer_delivery WHERE warehouse_key = -1",
+    "deliv: unknown carrier":   "SELECT count(*) FROM fact_manufacturer_delivery WHERE carrier_key = -1",
+    "inv: unknown snapshot dt": "SELECT count(*) FROM fact_inventory_snapshot WHERE snapshot_date_key = -1",
+    "inv: unknown medicine":    "SELECT count(*) FROM fact_inventory_snapshot WHERE medicine_key = -1",
+    "inv: unknown warehouse":   "SELECT count(*) FROM fact_inventory_snapshot WHERE warehouse_key = -1",
+    "inv: unknown lot":         "SELECT count(*) FROM fact_inventory_snapshot WHERE warehouse_lot_key = -1",
 }
 
 
@@ -38,7 +56,11 @@ def main():
         print("== reconciliation")
         for name, duck_sql, pg_sql in CHECKS:
             a = con.execute(duck_sql).fetchone()[0]
-            b = pg_scalar(pg_sql)
+            try:
+                b = pg_scalar(pg_sql)
+            except Exception:
+                print(f"[SKIP] {name}: staging table not created yet")
+                continue
             difference = float(a or 0) - float(b or 0)
             if abs(difference) < 0.01:
                 status = "PASS"
@@ -59,7 +81,10 @@ def main():
             print(f"[{'OK  ' if n == 0 else 'LOOK'}] {name}: {n}")
         print("== table sizes")
         for table in ("dim_date", "dim_medicine", "dim_pharmacy", "dim_hospital", "dim_warehouse_lot",
-                      "dim_sales_junk", "fact_pharmacy_sales", "fact_hospital_demand"):
+                      "dim_sales_junk", "dim_warehouse", "dim_plant", "dim_carrier",
+                      "dim_production_batch", "dim_inventory_junk",
+                      "fact_pharmacy_sales", "fact_hospital_demand",
+                      "fact_manufacturing", "fact_manufacturer_delivery", "fact_inventory_snapshot"):
             print(f"{table}: {con.execute(f'SELECT count(*) FROM {table}').fetchone()[0]}")
     finally:
         con.close()

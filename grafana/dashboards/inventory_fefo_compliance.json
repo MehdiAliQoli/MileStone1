@@ -1,0 +1,253 @@
+{
+  "id": null,
+  "uid": "pharma-fefo-compliance",
+  "title": "FEFO Compliance Score per Warehouse",
+  "tags": ["pharma", "phase-2", "inventory"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "time": { "from": "now-10y", "to": "now+2y" },
+  "editable": false,
+  "graphTooltip": 1,
+  "annotations": { "list": [] },
+  "templating": {
+    "list": [
+      {
+        "name": "region",
+        "label": "Region",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "query": "SELECT DISTINCT region FROM bi_fefo_warehouse_zone ORDER BY 1",
+        "definition": "SELECT DISTINCT region FROM bi_fefo_warehouse_zone ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "name": "warehouse_id",
+        "label": "Warehouse",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "query": "SELECT DISTINCT warehouse_name AS \"__text\", warehouse_id AS \"__value\" FROM bi_fefo_warehouse_zone WHERE warehouse_id IS NOT NULL ORDER BY 1",
+        "definition": "SELECT DISTINCT warehouse_name AS \"__text\", warehouse_id AS \"__value\" FROM bi_fefo_warehouse_zone WHERE warehouse_id IS NOT NULL ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "name": "storage_condition",
+        "label": "Storage condition",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "query": "SELECT DISTINCT storage_condition FROM bi_fefo_warehouse_zone ORDER BY 1",
+        "definition": "SELECT DISTINCT storage_condition FROM bi_fefo_warehouse_zone ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "options": [],
+        "hide": 0
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 0, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Headline KPIs · First-Expired, First-Out (FEFO) Governance</div>"
+      }
+    },
+    {
+      "id": 2,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #7DB3FF;padding-bottom:4px\">Side KPIs</div>"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "FEFO compliance %",
+      "description": "Percentage of warehouse lot snapshots following First-Expired, First-Out dispatch rules.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(100.0 * SUM(fefo_compliant_lots) / NULLIF(SUM(total_snapshots), 0), 0)::double precision AS value FROM bi_fefo_warehouse_zone WHERE $__timeFilter(snapshot_month) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND storage_condition IN ($storage_condition)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "percent", "decimals": 1, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#16A34A" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Non-compliant lots",
+      "description": "Lot snapshots that violated FEFO picking order.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 5, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(fefo_non_compliant_lots), 0)::double precision AS value FROM bi_fefo_warehouse_zone WHERE $__timeFilter(snapshot_month) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND storage_condition IN ($storage_condition)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#EF4444" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Expired packs",
+      "description": "Total packs written off as expired during the selected period.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 10, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(expired_packs), 0)::double precision AS value FROM bi_fefo_warehouse_zone WHERE $__timeFilter(snapshot_month) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND storage_condition IN ($storage_condition)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#F59E0B" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Picking accuracy %",
+      "description": "Average order picking accuracy across warehouse storage zones.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 15, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(AVG(avg_picking_accuracy_pct), 0)::double precision AS value FROM bi_fefo_warehouse_zone WHERE $__timeFilter(snapshot_month) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND storage_condition IN ($storage_condition)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "percent", "decimals": 1, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#2563EB" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Snapshots evaluated",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 20, "y": 2, "w": 4, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(total_snapshots), 0)::double precision AS value FROM bi_fefo_warehouse_zone WHERE $__timeFilter(snapshot_month) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND storage_condition IN ($storage_condition)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#7DB3FF" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 28 } }
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Avg dock-to-stock",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 20, "y": 7, "w": 4, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(AVG(avg_dock_to_stock_hours), 0)::double precision AS value FROM bi_fefo_warehouse_zone WHERE $__timeFilter(snapshot_month) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND storage_condition IN ($storage_condition)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "h", "decimals": 1, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#8B5CF6" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 28 } }
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Warehouses",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 20, "y": 12, "w": 4, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COUNT(DISTINCT warehouse_id)::double precision AS value FROM bi_fefo_warehouse_zone WHERE $__timeFilter(snapshot_month) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND storage_condition IN ($storage_condition)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#3B82F6" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 28 } }
+    },
+    {
+      "id": 10,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 7, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Warehouse FEFO Score & Trend</div>"
+      }
+    },
+    {
+      "id": 11,
+      "type": "barchart",
+      "title": "FEFO compliance score (%) per warehouse",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 9, "w": 11, "h": 9 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT warehouse_name, ROUND(100.0 * SUM(fefo_compliant_lots) / NULLIF(SUM(total_snapshots), 0), 2)::double precision AS fefo_compliance_pct FROM bi_fefo_warehouse_zone WHERE $__timeFilter(snapshot_month) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND storage_condition IN ($storage_condition) GROUP BY warehouse_name ORDER BY fefo_compliance_pct DESC"
+      }],
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100, "color": { "mode": "fixed", "fixedColor": "#16A34A" } }, "overrides": [] },
+      "options": { "orientation": "horizontal", "xField": "warehouse_name", "showValue": "auto", "stacking": "none", "groupWidth": 0.7, "barWidth": 0.9, "tooltip": { "mode": "single", "sort": "desc" }, "legend": { "showLegend": false } }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Monthly FEFO compliance (%) by warehouse",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 11, "y": 9, "w": 9, "h": 9 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT snapshot_month AS \"time\", warehouse_name AS metric, ROUND(100.0 * SUM(fefo_compliant_lots) / NULLIF(SUM(total_snapshots), 0), 2)::double precision AS value FROM bi_fefo_warehouse_zone WHERE $__timeFilter(snapshot_month) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND storage_condition IN ($storage_condition) GROUP BY snapshot_month, warehouse_name ORDER BY snapshot_month, warehouse_name"
+      }],
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100, "color": { "mode": "palette-classic" } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi", "sort": "desc" } }
+    },
+    {
+      "id": 13,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 18, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Storage Zone Compliance Detail</div>"
+      }
+    },
+    {
+      "id": 14,
+      "type": "table",
+      "title": "FEFO compliance by warehouse and storage zone",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 20, "w": 20, "h": 12 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT year_month, region, warehouse_id, warehouse_name, storage_zone_id, storage_condition, total_snapshots, fefo_compliant_lots, fefo_non_compliant_lots, ROUND(100.0 * fefo_compliant_lots / NULLIF(total_snapshots, 0), 2) AS fefo_compliance_pct, expired_packs, damaged_packs, avg_dock_to_stock_hours, avg_picking_accuracy_pct FROM bi_fefo_warehouse_zone WHERE $__timeFilter(snapshot_month) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND storage_condition IN ($storage_condition) ORDER BY snapshot_month DESC, fefo_compliance_pct ASC"
+      }],
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "options": { "showHeader": true, "cellHeight": "sm" }
+    }
+  ]
+}

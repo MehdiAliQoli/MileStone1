@@ -15,6 +15,11 @@ CREATE SEQUENCE IF NOT EXISTS seq_pharmacy;
 CREATE SEQUENCE IF NOT EXISTS seq_hospital;
 CREATE SEQUENCE IF NOT EXISTS seq_warehouse_lot;
 CREATE SEQUENCE IF NOT EXISTS seq_sales_junk;
+CREATE SEQUENCE IF NOT EXISTS seq_warehouse;
+CREATE SEQUENCE IF NOT EXISTS seq_plant;
+CREATE SEQUENCE IF NOT EXISTS seq_carrier;
+CREATE SEQUENCE IF NOT EXISTS seq_production_batch;
+CREATE SEQUENCE IF NOT EXISTS seq_inventory_junk;
 
 -- ===== dim_date (role-playing: sales date, demand month) =====
 CREATE TABLE IF NOT EXISTS dim_date (
@@ -134,3 +139,71 @@ CREATE TABLE IF NOT EXISTS dim_sales_junk (
 );
 INSERT OR IGNORE INTO dim_sales_junk (sales_junk_key, sales_channel, payment_method, payer_type, customer_segment, promotion_code)
 VALUES (-1, 'Unknown', 'Unknown', 'Unknown', 'Unknown', 'Unknown');
+
+-- ===== Phase 2 Dimensions =====
+
+-- ===== dim_warehouse (Type 1) =====
+CREATE TABLE IF NOT EXISTS dim_warehouse (
+    warehouse_key                  INTEGER PRIMARY KEY DEFAULT nextval('seq_warehouse'),
+    warehouse_id                   VARCHAR NOT NULL,
+    warehouse_gln                  VARCHAR,
+    warehouse_name                 VARCHAR,
+    region                         VARCHAR,
+    city                           VARCHAR,
+    state                          VARCHAR,
+    country_code                   VARCHAR,
+    warehouse_total_capacity_packs BIGINT
+);
+INSERT OR IGNORE INTO dim_warehouse (warehouse_key, warehouse_id, warehouse_name, region)
+VALUES (-1, 'UNKNOWN', 'Unknown', 'Unknown');
+
+-- ===== dim_plant (Type 1) =====
+CREATE TABLE IF NOT EXISTS dim_plant (
+    plant_key   INTEGER PRIMARY KEY DEFAULT nextval('seq_plant'),
+    plant_id    VARCHAR NOT NULL,
+    plant_gln   VARCHAR,
+    plant_name  VARCHAR
+);
+INSERT OR IGNORE INTO dim_plant (plant_key, plant_id, plant_name)
+VALUES (-1, 'UNKNOWN', 'Unknown');
+
+-- ===== dim_carrier (Type 1) =====
+CREATE TABLE IF NOT EXISTS dim_carrier (
+    carrier_key     INTEGER PRIMARY KEY DEFAULT nextval('seq_carrier'),
+    carrier_id      VARCHAR NOT NULL,
+    carrier_name    VARCHAR,
+    transport_mode  VARCHAR
+);
+INSERT OR IGNORE INTO dim_carrier (carrier_key, carrier_id, carrier_name, transport_mode)
+VALUES (-1, 'UNKNOWN', 'Unknown', 'Unknown');
+
+-- ===== dim_production_batch (Type 1 + inferred) =====
+CREATE TABLE IF NOT EXISTS dim_production_batch (
+    production_batch_key    INTEGER PRIMARY KEY DEFAULT nextval('seq_production_batch'),
+    production_batch_id     VARCHAR NOT NULL,
+    manufacturing_order_id  VARCHAR,
+    demand_signal_source    VARCHAR,
+    planning_run_type       VARCHAR,
+    manufacturing_priority  VARCHAR,
+    batch_status            VARCHAR,
+    quality_test_status     VARCHAR,
+    delay_reason            VARCHAR,
+    deviation_flag          TINYINT,
+    deviation_category      VARCHAR,
+    batch_release_date      DATE,
+    expiry_date             DATE,
+    is_inferred             BOOLEAN DEFAULT false
+);
+INSERT OR IGNORE INTO dim_production_batch (production_batch_key, production_batch_id, batch_status, is_inferred)
+VALUES (-1, 'UNKNOWN', 'Unknown', false);
+
+-- ===== dim_inventory_junk (junk dimension for warehouse snapshot state) =====
+CREATE TABLE IF NOT EXISTS dim_inventory_junk (
+    inventory_junk_key         INTEGER PRIMARY KEY DEFAULT nextval('seq_inventory_junk'),
+    storage_zone_id            VARCHAR,
+    storage_condition          VARCHAR,
+    inventory_status           VARCHAR,
+    warehouse_activity_status  VARCHAR
+);
+INSERT OR IGNORE INTO dim_inventory_junk (inventory_junk_key, storage_zone_id, storage_condition, inventory_status, warehouse_activity_status)
+VALUES (-1, 'Unknown', 'Unknown', 'Unknown', 'Unknown');

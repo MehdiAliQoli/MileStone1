@@ -6,6 +6,9 @@ warnings.filterwarnings("ignore", category=UserWarning)
 # Exact (cleaned, lowercase) column names that must not be null, per table
 NOT_NULL = {
     "stg_master": ["medicineid", "medicine_id", "sku", "sku_id", "skuid"],
+    "stg_manufacturing": ["manufacturingorderid", "productionbatchid", "medicineid"],
+    "stg_delivery": ["shipmentid", "medicineid", "destinationwarehouseid"],
+    "stg_warehouse": ["inventorysnapshotid", "warehouselotid", "medicineid", "warehouseid"],
     "stg_sales": ["medicineid", "medicine_id", "sku", "sku_id", "skuid"],
     "stg_hospital_demand": ["medicineid", "medicine_id", "sku", "sku_id", "skuid"],
 }

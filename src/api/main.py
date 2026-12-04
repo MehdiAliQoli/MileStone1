@@ -27,7 +27,7 @@ def health():
 def ingest(file: UploadFile = File(...)):
     name = Path(file.filename).name
     if resolve_table(name) is None:
-        raise HTTPException(400, f"'{name}' must start with 01_, 05_ or 06_")
+        raise HTTPException(400, f"'{name}' must start with 01_, 02_, 03_, 04_, 05_ or 06_")
     if already_loaded(name):
         raise HTTPException(409, f"'{name}' was already loaded")
 

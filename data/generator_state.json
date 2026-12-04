@@ -2,5 +2,12 @@
   "sales_id": 1601500,
   "sales_last_date": "2027-12-21",
   "demand_id": 44604,
-  "demand_last_month": "2027-11-01"
+  "demand_last_month": "2027-11-01",
+  "mfg_order_id": 761,
+  "mfg_batch_id": 761,
+  "mfg_last_date": "2026-01-19",
+  "delivery_shipment_id": 1257,
+  "delivery_last_date": "2026-02-25",
+  "warehouse_snapshot_id": 118184,
+  "warehouse_last_date": "2026-01-30"
 }

@@ -13,6 +13,9 @@ EXPORTS = {
     "bi_sales_channel_monthly": "bi_sales_channel_monthly.sql",
     "bi_demand_monthly": "bi_demand_monthly.sql",
     "bi_medicine_velocity": "bi_medicine_velocity.sql",
+    "bi_inventory_warehouse_daily": "bi_inventory_warehouse_daily.sql",
+    "bi_near_expiry_risk": "bi_near_expiry_risk.sql",
+    "bi_fefo_warehouse_zone": "bi_fefo_warehouse_zone.sql",
 }
 
 INTEGER_COLUMNS = {
@@ -24,6 +27,31 @@ INTEGER_COLUMNS = {
         "unfulfilled_packs",
     ),
     "bi_medicine_velocity": ("units_sold_3m",),
+    "bi_inventory_warehouse_daily": (
+        "snapshot_lots",
+        "total_closing_packs",
+        "total_available_packs",
+        "total_bin_capacity_packs",
+        "stockout_lots",
+        "stockout_risk_lots",
+        "overstock_lots",
+        "near_expiry_lots",
+        "fefo_compliant_lots",
+    ),
+    "bi_near_expiry_risk": (
+        "cold_chain_flag",
+        "lot_count",
+        "available_packs",
+        "closing_packs",
+        "min_days_to_expiry",
+    ),
+    "bi_fefo_warehouse_zone": (
+        "total_snapshots",
+        "fefo_compliant_lots",
+        "fefo_non_compliant_lots",
+        "expired_packs",
+        "damaged_packs",
+    ),
 }
 
 
@@ -67,8 +95,9 @@ def publish():
             cur.execute(
                 """
                 INSERT INTO bi_refresh_log
-                    (started_at, completed_at, sales_rows, demand_rows, velocity_rows)
-                VALUES (%s, %s, %s, %s, %s)
+                    (started_at, completed_at, sales_rows, demand_rows, velocity_rows,
+                     inventory_daily_rows, near_expiry_rows, fefo_zone_rows)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 (
                     started_at,
@@ -76,6 +105,9 @@ def publish():
                     len(exports["bi_sales_channel_monthly"]),
                     len(exports["bi_demand_monthly"]),
                     len(exports["bi_medicine_velocity"]),
+                    len(exports["bi_inventory_warehouse_daily"]),
+                    len(exports["bi_near_expiry_risk"]),
+                    len(exports["bi_fefo_warehouse_zone"]),
                 ),
             )
     finally:

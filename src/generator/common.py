@@ -51,7 +51,7 @@ def detect_format(values):
 
 
 def fmt_num(series, decimals):
-    return series.map(lambda v: "" if pd.isna(v) else f"{v:.{decimals}f}")
+    return pd.Series(series).map(lambda v: "" if pd.isna(v) else f"{v:.{decimals}f}")
 
 
 def write_landing(df, stem):

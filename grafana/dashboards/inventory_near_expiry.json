@@ -1,0 +1,275 @@
+{
+  "id": null,
+  "uid": "pharma-near-expiry",
+  "title": "Near-Expiry Risk Matrix",
+  "tags": ["pharma", "phase-2", "inventory"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "time": { "from": "now-10y", "to": "now+2y" },
+  "editable": false,
+  "graphTooltip": 1,
+  "annotations": { "list": [] },
+  "templating": {
+    "list": [
+      {
+        "name": "region",
+        "label": "Region",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "query": "SELECT DISTINCT region FROM bi_near_expiry_risk ORDER BY 1",
+        "definition": "SELECT DISTINCT region FROM bi_near_expiry_risk ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "name": "warehouse_id",
+        "label": "Warehouse",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "query": "SELECT DISTINCT warehouse_name AS \"__text\", warehouse_id AS \"__value\" FROM bi_near_expiry_risk WHERE warehouse_id IS NOT NULL ORDER BY 1",
+        "definition": "SELECT DISTINCT warehouse_name AS \"__text\", warehouse_id AS \"__value\" FROM bi_near_expiry_risk WHERE warehouse_id IS NOT NULL ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "name": "therapeutic_class",
+        "label": "Therapeutic class",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "query": "SELECT DISTINCT therapeutic_class FROM bi_near_expiry_risk ORDER BY 1",
+        "definition": "SELECT DISTINCT therapeutic_class FROM bi_near_expiry_risk ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "name": "expiry_bucket",
+        "label": "Expiry window",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "query": "SELECT DISTINCT expiry_bucket FROM bi_near_expiry_risk ORDER BY 1",
+        "definition": "SELECT DISTINCT expiry_bucket FROM bi_near_expiry_risk ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "options": [],
+        "hide": 0
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 0, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Headline KPIs · 30 / 60 / 90-Day Expiry Exposure</div>"
+      }
+    },
+    {
+      "id": 2,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #7DB3FF;padding-bottom:4px\">Side KPIs</div>"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Total at-risk value",
+      "description": "Financial value (available packs × wholesale price) expiring within 90 days.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(at_risk_value_usd), 0)::double precision AS value FROM bi_near_expiry_risk WHERE region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class) AND expiry_bucket IN ($expiry_bucket)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#EF4444" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "0-30d critical value",
+      "description": "Financial at-risk value of inventory expiring within 30 days.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 5, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(at_risk_value_usd) FILTER (WHERE expiry_bucket = '0-30 Days'), 0)::double precision AS value FROM bi_near_expiry_risk WHERE region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class) AND expiry_bucket IN ($expiry_bucket)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#D97706" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Near-expiry packs",
+      "description": "Total available packs expiring within 90 days.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 10, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(available_packs), 0)::double precision AS value FROM bi_near_expiry_risk WHERE region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class) AND expiry_bucket IN ($expiry_bucket)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#F59E0B" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "At-risk lots (<=90d)",
+      "description": "Count of active warehouse lots expiring within 90 days.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 15, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(lot_count), 0)::double precision AS value FROM bi_near_expiry_risk WHERE region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class) AND expiry_bucket IN ($expiry_bucket)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#2563EB" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "0-30d lots",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 20, "y": 2, "w": 4, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(lot_count) FILTER (WHERE expiry_bucket = '0-30 Days'), 0)::double precision AS value FROM bi_near_expiry_risk WHERE region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class) AND expiry_bucket IN ($expiry_bucket)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#EF4444" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 28 } }
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "31-60d lots",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 20, "y": 7, "w": 4, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(lot_count) FILTER (WHERE expiry_bucket = '31-60 Days'), 0)::double precision AS value FROM bi_near_expiry_risk WHERE region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class) AND expiry_bucket IN ($expiry_bucket)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#F59E0B" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 28 } }
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "61-90d lots",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 20, "y": 12, "w": 4, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(lot_count) FILTER (WHERE expiry_bucket = '61-90 Days'), 0)::double precision AS value FROM bi_near_expiry_risk WHERE region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class) AND expiry_bucket IN ($expiry_bucket)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#7DB3FF" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 28 } }
+    },
+    {
+      "id": 10,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 7, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Financial At-Risk Value Matrix (30 / 60 / 90 Days)</div>"
+      }
+    },
+    {
+      "id": 11,
+      "type": "barchart",
+      "title": "At-risk value (USD) by warehouse and expiry window",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 9, "w": 11, "h": 9 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT warehouse_name, COALESCE(SUM(at_risk_value_usd) FILTER (WHERE expiry_bucket = '0-30 Days'), 0)::double precision AS \"0-30 Days\", COALESCE(SUM(at_risk_value_usd) FILTER (WHERE expiry_bucket = '31-60 Days'), 0)::double precision AS \"31-60 Days\", COALESCE(SUM(at_risk_value_usd) FILTER (WHERE expiry_bucket = '61-90 Days'), 0)::double precision AS \"61-90 Days\" FROM bi_near_expiry_risk WHERE region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class) AND expiry_bucket IN ($expiry_bucket) GROUP BY warehouse_name ORDER BY (COALESCE(SUM(at_risk_value_usd), 0)) DESC"
+      }],
+      "fieldConfig": {
+        "defaults": { "unit": "currencyUSD", "min": 0 },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "0-30 Days" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#EF4444" } }] },
+          { "matcher": { "id": "byName", "options": "31-60 Days" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#F59E0B" } }] },
+          { "matcher": { "id": "byName", "options": "61-90 Days" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#3B82F6" } }] }
+        ]
+      },
+      "options": { "orientation": "horizontal", "xField": "warehouse_name", "showValue": "auto", "stacking": "normal", "groupWidth": 0.7, "barWidth": 0.9, "tooltip": { "mode": "multi", "sort": "desc" }, "legend": { "showLegend": true, "placement": "bottom" } }
+    },
+    {
+      "id": 12,
+      "type": "barchart",
+      "title": "At-risk value (USD) by therapeutic class",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 11, "y": 9, "w": 9, "h": 9 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT therapeutic_class, ROUND(SUM(at_risk_value_usd), 2)::double precision AS at_risk_value_usd FROM bi_near_expiry_risk WHERE region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class) AND expiry_bucket IN ($expiry_bucket) GROUP BY therapeutic_class ORDER BY at_risk_value_usd DESC LIMIT 10"
+      }],
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "min": 0, "color": { "mode": "fixed", "fixedColor": "#8B5CF6" } }, "overrides": [] },
+      "options": { "orientation": "horizontal", "xField": "therapeutic_class", "showValue": "auto", "stacking": "none", "groupWidth": 0.7, "barWidth": 0.9, "tooltip": { "mode": "single", "sort": "desc" }, "legend": { "showLegend": false } }
+    },
+    {
+      "id": 13,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 18, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Near-Expiry Action Queue</div>"
+      }
+    },
+    {
+      "id": 14,
+      "type": "table",
+      "title": "Products expiring within 30 / 60 / 90 days",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 20, "w": 20, "h": 12 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT snapshot_date, region, warehouse_name, medicine_id, medicine_name, therapeutic_class, storage_condition, expiry_bucket, min_days_to_expiry, lot_count, available_packs, at_risk_value_usd FROM bi_near_expiry_risk WHERE region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class) AND expiry_bucket IN ($expiry_bucket) ORDER BY at_risk_value_usd DESC, min_days_to_expiry ASC"
+      }],
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "options": { "showHeader": true, "cellHeight": "sm" }
+    }
+  ]
+}

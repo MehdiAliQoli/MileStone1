@@ -9,6 +9,8 @@ from src.config import BASE_DIR, DUCKDB_PATH, PG
 # staging table -> temp table holding only the NEW rows (since last watermark)
 SLICES = {
     "stg_master": "new_master",
+    "stg_manufacturing": "new_manufacturing",
+    "stg_delivery": "new_delivery",
     "stg_warehouse": "new_warehouse",
     "stg_sales": "new_sales",
     "stg_hospital_demand": "new_demand",
@@ -41,6 +43,9 @@ def _fetch_slice(table, last_row_id):
     buf = io.StringIO()
     try:
         with conn.cursor() as cur:
+            cur.execute("SELECT to_regclass(%s)", (table,))
+            if cur.fetchone()[0] is None:
+                return None
             cur.execute(f"SELECT max(_row_id) FROM {table}")
             source_max_row_id = cur.fetchone()[0]
             if source_max_row_id is not None and source_max_row_id < last_row_id:
@@ -61,9 +66,21 @@ def _fetch_slice(table, last_row_id):
 
 def stage_slices(con):
     wm = dict(con.execute("SELECT source_table, last_row_id FROM etl_watermark").fetchall())
+    # If Phase 2 fact_inventory_snapshot was just created (0 rows) while stg_warehouse
+    # already had a Phase 1 watermark (for dim_warehouse_lot), replay stg_warehouse once.
+    if wm.get("stg_warehouse", 0) > 0:
+        inv_count = con.execute("SELECT count(*) FROM fact_inventory_snapshot").fetchall()[0][0]
+        if inv_count == 0:
+            print("[backfill] fact_inventory_snapshot is empty; resetting stg_warehouse watermark to 0")
+            wm["stg_warehouse"] = 0
+
     counts = {}
     for stg, tmp in SLICES.items():
         df = _fetch_slice(stg, wm.get(stg, 0))
+        if df is None:
+            con.execute(f"CREATE OR REPLACE TEMP TABLE {tmp} AS SELECT NULL::BIGINT AS _row_id WHERE 1=0")
+            counts[stg] = 0
+            continue
         con.register("df_slice", df)
         cols = [c for c in df.columns if c != "_row_id"]
         select = ", ".join(f'CAST("{c}" AS VARCHAR) AS "{c}"' for c in cols)
@@ -76,6 +93,6 @@ def stage_slices(con):
 
 def advance_watermarks(con):
     for stg, tmp in SLICES.items():
-        mx = con.execute(f"SELECT max(_row_id) FROM {tmp}").fetchone()[0]
+        mx = con.execute(f"SELECT max(_row_id) FROM {tmp}").fetchall()[0][0]
         if mx is not None:
             con.execute("INSERT OR REPLACE INTO etl_watermark VALUES (?, ?)", [stg, int(mx)])

@@ -4,11 +4,47 @@ from src.config import DUCKDB_PATH, FAILED_DIR, LANDING_DIR, PG, PROCESSED_DIR
 from src.ingestion.metrics import utcnow
 from src.transform.duck import connect
 
-STAGING = ["stg_master", "stg_sales", "stg_hospital_demand", "stg_rejects", "load_log", "query_log"]
-MART = ["dim_date", "dim_medicine", "dim_pharmacy", "dim_hospital", "dim_warehouse_lot",
-        "dim_sales_junk", "fact_pharmacy_sales", "fact_hospital_demand",
-        "agg_sales_monthly", "agg_demand_monthly"]
-FACT_DATE_KEY = {"fact_pharmacy_sales": "sales_date_key", "fact_hospital_demand": "demand_month_key"}
+STAGING = [
+    "stg_master",
+    "stg_manufacturing",
+    "stg_delivery",
+    "stg_warehouse",
+    "stg_sales",
+    "stg_hospital_demand",
+    "stg_rejects",
+    "load_log",
+    "query_log",
+]
+MART = [
+    "dim_date",
+    "dim_medicine",
+    "dim_pharmacy",
+    "dim_hospital",
+    "dim_warehouse_lot",
+    "dim_sales_junk",
+    "dim_warehouse",
+    "dim_plant",
+    "dim_carrier",
+    "dim_production_batch",
+    "dim_inventory_junk",
+    "fact_pharmacy_sales",
+    "fact_hospital_demand",
+    "fact_manufacturing",
+    "fact_manufacturer_delivery",
+    "fact_inventory_snapshot",
+    "agg_sales_monthly",
+    "agg_demand_monthly",
+    "agg_inventory_daily_warehouse",
+    "agg_near_expiry_latest",
+    "agg_replenishment_otif_monthly",
+]
+FACT_DATE_KEY = {
+    "fact_pharmacy_sales": "sales_date_key",
+    "fact_hospital_demand": "demand_month_key",
+    "fact_manufacturing": "order_date_key",
+    "fact_manufacturer_delivery": "dispatch_date_key",
+    "fact_inventory_snapshot": "snapshot_date_key",
+}
 
 DDL = """
 CREATE TABLE IF NOT EXISTS storage_stats (
