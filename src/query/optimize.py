@@ -17,10 +17,15 @@ INDEXES = [
     ("idx_inv_medicine",    "fact_inventory_snapshot",    "medicine_key"),
     ("idx_deliv_dispatch",  "fact_manufacturer_delivery", "dispatch_date_key"),
     ("idx_deliv_warehouse", "fact_manufacturer_delivery", "warehouse_key"),
+    ("idx_iot_event_date",  "fact_iot_telemetry",         "event_date_key"),
+    ("idx_iot_device",      "fact_iot_telemetry",         "device_key"),
+    ("idx_iot_warehouse",   "fact_iot_telemetry",         "warehouse_key"),
+    ("idx_iot_shipment",    "fact_iot_telemetry",         "shipment_id"),
 ]
 
 PARQUET_DIR = WAREHOUSE_DIR / "parquet" / "fact_sales"
 INV_PARQUET_DIR = WAREHOUSE_DIR / "parquet" / "fact_inventory_snapshot"
+IOT_PARQUET_DIR = WAREHOUSE_DIR / "parquet" / "fact_iot_telemetry"
 
 
 def create_indexes(con):
@@ -44,8 +49,31 @@ def refresh_summaries(con):
         "agg_inventory_daily_warehouse",
         "agg_near_expiry_latest",
         "agg_replenishment_otif_monthly",
+        "agg_thermal_excursion_daily",
+        "agg_carrier_otif_telemetry",
+        "agg_batch_traceability_risk",
     ):
         print(f"{t}: {con.execute(f'SELECT count(*) FROM {t}').fetchall()[0][0]} rows")
+
+
+def export_iot_partitioned_parquet(con):
+    """Partition fact_iot_telemetry by year/month for fast cold-chain time-range scans."""
+    IOT_PARQUET_DIR.parent.mkdir(parents=True, exist_ok=True)
+    if IOT_PARQUET_DIR.exists():
+        shutil.rmtree(IOT_PARQUET_DIR, ignore_errors=True)
+
+    path = IOT_PARQUET_DIR.as_posix()
+    con.execute(f"""
+        COPY (
+            SELECT f.*, d.cal_year, d.cal_month
+            FROM fact_iot_telemetry f
+            JOIN dim_event_date d ON d.date_key = f.event_date_key
+        )
+        TO '{path}' (FORMAT PARQUET, PARTITION_BY (cal_year, cal_month), OVERWRITE_OR_IGNORE true)
+    """)
+    n_files = sum(1 for _ in IOT_PARQUET_DIR.rglob("*.parquet"))
+    print(f"exported partitioned IoT Parquet: {n_files} files in {path}")
+    return path
 
 
 def export_inventory_partitioned_parquet(con):

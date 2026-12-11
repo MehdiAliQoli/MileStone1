@@ -11,10 +11,12 @@ NOT_NULL = {
     "stg_warehouse": ["inventorysnapshotid", "warehouselotid", "medicineid", "warehouseid"],
     "stg_sales": ["medicineid", "medicine_id", "sku", "sku_id", "skuid"],
     "stg_hospital_demand": ["medicineid", "medicine_id", "sku", "sku_id", "skuid"],
+    "stg_iot_streaming": ["sensorreadingid", "deviceid", "eventtimestamputc"],
 }
 # Any column whose name contains one of these gets the check
 PRICE_PATTERN = "price"   # must be > 0
 DATE_PATTERN = "date"     # must parse as a date
+TIMESTAMP_PATTERN = "timestamputc"
 
 
 def _parse_dates(s):
@@ -47,13 +49,25 @@ def validate(df, table):
 
     # 3) valid dates (only on columns that are mostly parseable)
     for col in df.columns:
-        if DATE_PATTERN in col:
+        if DATE_PATTERN in col or TIMESTAMP_PATTERN in col:
             nonnull = df[col].notna()
             if not nonnull.any():
                 continue
             d = _parse_dates(df[col])
             if d[nonnull].notna().mean() > 0.5:
                 flag(nonnull & d.isna(), f"{col} invalid date")
+
+    # 4) IoT telemetry physical range validation
+    if table == "stg_iot_streaming":
+        if "temperaturec" in df.columns:
+            t = pd.to_numeric(df["temperaturec"], errors="coerce")
+            flag(t.isna() | (t < -80) | (t > 60), "temperaturec out of range")
+        if "relativehumiditypct" in df.columns:
+            h = pd.to_numeric(df["relativehumiditypct"], errors="coerce")
+            flag(h.isna() | (h < 0) | (h > 100), "relativehumiditypct out of range")
+        if "batterylevelpct" in df.columns:
+            b = pd.to_numeric(df["batterylevelpct"], errors="coerce")
+            flag(b.notna() & ((b < 0) | (b > 100)), "batterylevelpct out of range")
 
     bad = reasons != ""
     clean = df.loc[~bad].copy()

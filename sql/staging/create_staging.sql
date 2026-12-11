@@ -169,3 +169,55 @@ SELECT query_name,
 FROM query_log
 WHERE status = 'success' AND variant IN ('baseline', 'indexed', 'optimized')
 GROUP BY 1;
+
+-- ============ STREAMING INGESTION METRICS (PHASE 3) ============
+CREATE TABLE IF NOT EXISTS stream_log (
+    stream_id         BIGSERIAL PRIMARY KEY,
+    stream_name       TEXT NOT NULL,
+    source_file       TEXT NOT NULL,
+    asset_type        TEXT,
+    started_at        TIMESTAMP NOT NULL,
+    ended_at          TIMESTAMP,
+    duration_sec      DOUBLE PRECISION,
+    events_read       INTEGER,
+    events_ingested   INTEGER,
+    events_dropped    INTEGER,
+    throughput_eps    DOUBLE PRECISION,
+    avg_latency_sec   DOUBLE PRECISION,
+    late_events       INTEGER,
+    breach_events     INTEGER,
+    status            TEXT NOT NULL,
+    error_message     TEXT
+);
+
+CREATE OR REPLACE VIEW v_stream_kpis AS
+SELECT
+    count(*)                                                          AS total_microbatches,
+    coalesce(sum(events_ingested), 0)                                 AS total_events_ingested,
+    coalesce(sum(events_dropped), 0)                                  AS total_events_dropped,
+    coalesce(sum(late_events), 0)                                     AS total_late_events,
+    coalesce(sum(breach_events), 0)                                   AS total_breach_events,
+    round((sum(events_ingested) / nullif(sum(duration_sec), 0))::numeric, 1) AS avg_throughput_eps,
+    round(avg(avg_latency_sec)::numeric, 2)                           AS avg_latency_sec,
+    round(100.0 * sum(events_dropped) / nullif(sum(events_read), 0), 2) AS drop_rate_pct,
+    round(100.0 * count(*) FILTER (WHERE status = 'success') / nullif(count(*), 0), 1) AS success_rate_pct
+FROM stream_log;
+
+CREATE OR REPLACE VIEW v_stream_series AS
+SELECT
+    stream_id,
+    ended_at,
+    stream_name,
+    source_file,
+    asset_type,
+    events_read,
+    events_ingested,
+    events_dropped,
+    round(duration_sec::numeric, 3)      AS duration_sec,
+    round(throughput_eps::numeric, 1)    AS throughput_eps,
+    round(avg_latency_sec::numeric, 2)   AS avg_latency_sec,
+    late_events,
+    breach_events,
+    status
+FROM stream_log
+ORDER BY ended_at, stream_id;

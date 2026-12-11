@@ -55,6 +55,7 @@ CREATE OR REPLACE VIEW dim_order_date     AS SELECT * FROM dim_date;
 CREATE OR REPLACE VIEW dim_dispatch_date  AS SELECT * FROM dim_date;
 CREATE OR REPLACE VIEW dim_snapshot_date  AS SELECT * FROM dim_date;
 CREATE OR REPLACE VIEW dim_expiry_date    AS SELECT * FROM dim_date;
+CREATE OR REPLACE VIEW dim_event_date     AS SELECT * FROM dim_date;
 
 -- ===== Phase 2 Fact 3: manufacturing batch fact. Grain = 1 manufacturing order =====
 CREATE TABLE IF NOT EXISTS fact_manufacturing (
@@ -154,5 +155,67 @@ CREATE TABLE IF NOT EXISTS fact_inventory_snapshot (
     overstock_flag               TINYINT,
     at_risk_value_usd            DECIMAL(18,4),
     src_row_id                   BIGINT,
+    loaded_at                    TIMESTAMP DEFAULT current_timestamp
+);
+
+-- ===== Phase 3 Fact 6: IoT telemetry stream fact. Grain = 1 sensor reading =====
+CREATE TABLE IF NOT EXISTS fact_iot_telemetry (
+    sensor_reading_id        VARCHAR PRIMARY KEY,
+    event_date_key           INTEGER NOT NULL,
+    event_hour               INTEGER NOT NULL,
+    event_timestamp_utc      TIMESTAMP,
+    ingestion_timestamp_utc  TIMESTAMP,
+    device_key               INTEGER NOT NULL,
+    warehouse_key            INTEGER NOT NULL,
+    storage_zone_key         INTEGER NOT NULL,
+    vehicle_key              INTEGER NOT NULL,
+    alert_junk_key           INTEGER NOT NULL,
+    shipment_id              VARCHAR,
+    sscc18                   VARCHAR,
+    asset_type               VARCHAR,
+    event_sequence_number    BIGINT,
+    temperature_c            DECIMAL(18,4),
+    relative_humidity_pct    DECIMAL(18,4),
+    storage_min_temp_c       DECIMAL(18,4),
+    storage_max_temp_c       DECIMAL(18,4),
+    max_humidity_pct         DECIMAL(18,4),
+    temp_deviation_c         DECIMAL(18,4),
+    latitude                 DECIMAL(18,6),
+    longitude                DECIMAL(18,6),
+    shock_g                  DECIMAL(18,4),
+    battery_level_pct        DECIMAL(18,4),
+    signal_strength_dbm      DECIMAL(18,4),
+    data_latency_seconds     BIGINT,
+    temperature_breach_flag  TINYINT,
+    humidity_breach_flag     TINYINT,
+    threshold_breach_flag    TINYINT,
+    door_open_flag           TINYINT,
+    late_arrival_flag        TINYINT,
+    src_row_id               BIGINT,
+    loaded_at                TIMESTAMP DEFAULT current_timestamp
+);
+
+-- ===== Phase 3 Fact 7: Hourly thermal exposure aggregate fact. Grain = Device x Date x Hour =====
+CREATE TABLE IF NOT EXISTS fact_hourly_thermal_exposure (
+    exposure_id                  VARCHAR PRIMARY KEY,
+    event_date_key               INTEGER NOT NULL,
+    event_hour                   INTEGER NOT NULL,
+    device_key                   INTEGER NOT NULL,
+    warehouse_key                INTEGER NOT NULL,
+    storage_zone_key             INTEGER NOT NULL,
+    vehicle_key                  INTEGER NOT NULL,
+    asset_type                   VARCHAR,
+    reading_count                BIGINT,
+    min_temp_c                   DECIMAL(18,4),
+    max_temp_c                   DECIMAL(18,4),
+    avg_temp_c                   DECIMAL(18,4),
+    avg_humidity_pct             DECIMAL(18,4),
+    max_shock_g                  DECIMAL(18,4),
+    temp_breach_count            BIGINT,
+    humidity_breach_count        BIGINT,
+    total_breach_count           BIGINT,
+    door_open_events             BIGINT,
+    excursion_degree_hours       DECIMAL(18,4),
+    thermal_compliance_pct       DECIMAL(18,4),
     loaded_at                    TIMESTAMP DEFAULT current_timestamp
 );

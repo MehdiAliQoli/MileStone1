@@ -230,10 +230,135 @@ def load_fact_inventory_snapshot(con):
     return _load(con, "fact_inventory_snapshot", INVENTORY_SQL)
 
 
+IOT_SQL = """
+INSERT OR IGNORE INTO fact_iot_telemetry (
+    sensor_reading_id, event_date_key, event_hour, event_timestamp_utc, ingestion_timestamp_utc,
+    device_key, warehouse_key, storage_zone_key, vehicle_key, alert_junk_key,
+    shipment_id, sscc18, asset_type, event_sequence_number,
+    temperature_c, relative_humidity_pct, storage_min_temp_c, storage_max_temp_c, max_humidity_pct,
+    temp_deviation_c, latitude, longitude, shock_g, battery_level_pct, signal_strength_dbm,
+    data_latency_seconds, temperature_breach_flag, humidity_breach_flag, threshold_breach_flag,
+    door_open_flag, late_arrival_flag, src_row_id)
+SELECT i.sensorreadingid,
+       m_dkey(CAST(i.evt_ts AS DATE)),
+       COALESCE(CAST(hour(i.evt_ts) AS INTEGER), 0),
+       i.evt_ts,
+       i.ing_ts,
+       COALESCE(d.device_key, -1),
+       COALESCE(w.warehouse_key, -1),
+       COALESCE(z.storage_zone_key, -1),
+       COALESCE(v.vehicle_key, -1),
+       COALESCE(aj.alert_junk_key, -1),
+       i.shipmentid,
+       i.sscc18,
+       i.assettype,
+       m_int(i.eventsequencenumber),
+       i.temp_c,
+       m_num(i.relativehumiditypct),
+       i.t_min,
+       i.t_max,
+       m_num(i.maxhumiditypct),
+       CASE WHEN i.temp_c IS NOT NULL AND i.t_max IS NOT NULL AND i.temp_c > i.t_max THEN i.temp_c - i.t_max
+            WHEN i.temp_c IS NOT NULL AND i.t_min IS NOT NULL AND i.temp_c < i.t_min THEN i.t_min - i.temp_c
+            ELSE 0 END,
+       CAST(TRY_CAST(i.latitude AS DOUBLE) AS DECIMAL(18,6)),
+       CAST(TRY_CAST(i.longitude AS DOUBLE) AS DECIMAL(18,6)),
+       m_num(i.shockg),
+       m_num(i.batterylevelpct),
+       m_num(i.signalstrengthdbm),
+       m_int(i.datalatencyseconds),
+       COALESCE(m_flag(i.temperaturebreachflag), 0),
+       COALESCE(m_flag(i.humiditybreachflag), 0),
+       COALESCE(m_flag(i.thresholdbreachflag), 0),
+       COALESCE(m_flag(i.dooropenflag), 0),
+       COALESCE(m_flag(i.latearrivalflag), 0),
+       i._row_id
+FROM (
+    SELECT *,
+           CAST(TRY_CAST(eventtimestamputc AS TIMESTAMPTZ) AS TIMESTAMP) AS evt_ts,
+           CAST(TRY_CAST(ingestiontimestamputc AS TIMESTAMPTZ) AS TIMESTAMP) AS ing_ts,
+           m_num(temperaturec) AS temp_c,
+           m_num(storagemintempc) AS t_min,
+           m_num(storagemaxtempc) AS t_max
+    FROM new_iot WHERE sensorreadingid IS NOT NULL
+) i
+LEFT JOIN dim_device d        ON d.device_id = i.deviceid
+LEFT JOIN dim_warehouse w     ON w.warehouse_id = i.warehouseid
+LEFT JOIN dim_storage_zone z  ON z.storage_zone_id = i.storagezoneid
+LEFT JOIN dim_vehicle v       ON v.vehicle_id = i.deviceid AND i.assettype = 'Shipment'
+LEFT JOIN dim_alert_junk aj
+       ON aj.alert_severity = COALESCE(i.alertseverity, 'Unknown')
+      AND aj.reading_quality = COALESCE(i.readingquality, 'Unknown')
+      AND aj.temperature_breach_flag = COALESCE(m_flag(i.temperaturebreachflag), 0)
+      AND aj.humidity_breach_flag = COALESCE(m_flag(i.humiditybreachflag), 0)
+      AND aj.threshold_breach_flag = COALESCE(m_flag(i.thresholdbreachflag), 0)
+      AND aj.door_open_flag = COALESCE(m_flag(i.dooropenflag), 0)
+      AND aj.late_arrival_flag = COALESCE(m_flag(i.latearrivalflag), 0)
+"""
+
+HOURLY_EXPOSURE_SQL = """
+INSERT OR REPLACE INTO fact_hourly_thermal_exposure (
+    exposure_id, event_date_key, event_hour, device_key, warehouse_key,
+    storage_zone_key, vehicle_key, asset_type,
+    reading_count, min_temp_c, max_temp_c, avg_temp_c, avg_humidity_pct,
+    max_shock_g, temp_breach_count, humidity_breach_count, total_breach_count,
+    door_open_events, excursion_degree_hours, thermal_compliance_pct)
+WITH touched AS (
+    SELECT DISTINCT
+           COALESCE(d.device_key, -1) AS device_key,
+           m_dkey(CAST(TRY_CAST(i.eventtimestamputc AS TIMESTAMPTZ) AS DATE)) AS event_date_key,
+           COALESCE(CAST(hour(CAST(TRY_CAST(i.eventtimestamputc AS TIMESTAMPTZ) AS TIMESTAMP)) AS INTEGER), 0) AS event_hour
+    FROM new_iot i
+    LEFT JOIN dim_device d ON d.device_id = i.deviceid
+    WHERE i.sensorreadingid IS NOT NULL
+)
+SELECT CAST(f.device_key AS VARCHAR) || '-' || CAST(f.event_date_key AS VARCHAR) || '-' || CAST(f.event_hour AS VARCHAR),
+       f.event_date_key,
+       f.event_hour,
+       f.device_key,
+       MAX(f.warehouse_key),
+       MAX(f.storage_zone_key),
+       MAX(f.vehicle_key),
+       MAX(f.asset_type),
+       COUNT(*),
+       MIN(f.temperature_c),
+       MAX(f.temperature_c),
+       ROUND(AVG(f.temperature_c), 4),
+       ROUND(AVG(f.relative_humidity_pct), 4),
+       MAX(f.shock_g),
+       SUM(f.temperature_breach_flag),
+       SUM(f.humidity_breach_flag),
+       SUM(f.threshold_breach_flag),
+       SUM(f.door_open_flag),
+       ROUND(AVG(f.temp_deviation_c), 4),
+       ROUND(100.0 * SUM(CASE WHEN f.threshold_breach_flag = 0 THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 2)
+FROM fact_iot_telemetry f
+JOIN touched t
+  ON t.device_key = f.device_key
+ AND t.event_date_key = f.event_date_key
+ AND t.event_hour = f.event_hour
+GROUP BY f.device_key, f.event_date_key, f.event_hour
+"""
+
+
+def load_fact_iot_telemetry(con):
+    if not _has_rows(con, "new_iot"):
+        return 0
+    return _load(con, "fact_iot_telemetry", IOT_SQL)
+
+
+def load_fact_hourly_thermal_exposure(con):
+    if not _has_rows(con, "new_iot"):
+        return 0
+    return _load(con, "fact_hourly_thermal_exposure", HOURLY_EXPOSURE_SQL)
+
+
 FACT_STEPS = [
     ("fact_pharmacy_sales", load_fact_sales),
     ("fact_hospital_demand", load_fact_demand),
     ("fact_manufacturing", load_fact_manufacturing),
     ("fact_manufacturer_delivery", load_fact_delivery),
     ("fact_inventory_snapshot", load_fact_inventory_snapshot),
+    ("fact_iot_telemetry", load_fact_iot_telemetry),
+    ("fact_hourly_thermal_exposure", load_fact_hourly_thermal_exposure),
 ]

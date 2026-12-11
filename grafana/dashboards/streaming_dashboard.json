@@ -1,0 +1,245 @@
+{
+  "id": null,
+  "uid": "streaming-ingestion",
+  "title": "Streaming Ingestion Operations",
+  "description": "Micro-batch IoT streaming throughput, end-to-end latency, and dropped/malformed event monitoring.",
+  "tags": ["pharma", "phase-3", "streaming"],
+  "timezone": "Asia/Karachi",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "time": { "from": "now-7d", "to": "now" },
+  "editable": true,
+  "graphTooltip": 1,
+  "annotations": { "list": [] },
+  "templating": {
+    "list": [
+      {
+        "name": "asset_type",
+        "label": "Asset type",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "query": "SELECT DISTINCT COALESCE(asset_type, 'Unknown') FROM stream_log ORDER BY 1",
+        "definition": "SELECT DISTINCT COALESCE(asset_type, 'Unknown') FROM stream_log ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "name": "status",
+        "label": "Status",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "query": "SELECT DISTINCT status FROM stream_log ORDER BY 1",
+        "definition": "SELECT DISTINCT status FROM stream_log ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "options": [],
+        "hide": 0
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 0, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Headline KPIs · Streaming IoT Ingestion</div>"
+      }
+    },
+    {
+      "id": 2,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #7DB3FF;padding-bottom:4px\">Side KPIs</div>"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Stream throughput (events/s)",
+      "description": "Total events ingested divided by total micro-batch stream processing duration.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT ended_at AS \"time\", throughput_eps::double precision AS v FROM stream_log WHERE $__timeFilter(ended_at) AND COALESCE(asset_type, 'Unknown') IN ($asset_type) AND status IN ($status) ORDER BY ended_at, stream_id"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#2563EB" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["mean"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "area", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Events ingested",
+      "description": "Cumulative valid IoT events committed to PostgreSQL staging.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 5, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT ended_at AS \"time\", sum(events_ingested) OVER w AS v FROM stream_log WHERE $__timeFilter(ended_at) AND COALESCE(asset_type, 'Unknown') IN ($asset_type) AND status IN ($status) WINDOW w AS (ORDER BY ended_at, stream_id) ORDER BY 1"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#16A34A" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "area", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "End-to-end latency",
+      "description": "Mean lag (seconds) between simulated sensor event creation and ingestion commit.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 10, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT ended_at AS \"time\", avg_latency_sec::double precision AS v FROM stream_log WHERE $__timeFilter(ended_at) AND COALESCE(asset_type, 'Unknown') IN ($asset_type) AND status IN ($status) ORDER BY ended_at, stream_id"
+      }],
+      "fieldConfig": { "defaults": { "unit": "s", "decimals": 1, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#8B5CF6" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["mean"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "area", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Dropped / malformed",
+      "description": "Events rejected due to schema/range mismatches or null keys during stream validation.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 15, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT ended_at AS \"time\", sum(events_dropped) OVER w AS v FROM stream_log WHERE $__timeFilter(ended_at) AND COALESCE(asset_type, 'Unknown') IN ($asset_type) AND status IN ($status) WINDOW w AS (ORDER BY ended_at, stream_id) ORDER BY 1"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#EF4444" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "area", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Micro-batches",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 20, "y": 2, "w": 4, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COUNT(*)::double precision AS value FROM stream_log WHERE $__timeFilter(ended_at) AND COALESCE(asset_type, 'Unknown') IN ($asset_type) AND status IN ($status)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#7DB3FF" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 28 } }
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Late arrivals",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 20, "y": 7, "w": 4, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(late_events), 0)::double precision AS value FROM stream_log WHERE $__timeFilter(ended_at) AND COALESCE(asset_type, 'Unknown') IN ($asset_type) AND status IN ($status)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#F59E0B" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 28 } }
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Breach events seen",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 20, "y": 12, "w": 4, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(breach_events), 0)::double precision AS value FROM stream_log WHERE $__timeFilter(ended_at) AND COALESCE(asset_type, 'Unknown') IN ($asset_type) AND status IN ($status)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#D97706" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 28 } }
+    },
+    {
+      "id": 10,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 7, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Stream Throughput & Latency Stability</div>"
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Stream throughput (events/sec) across simulation micro-batches",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 9, "w": 11, "h": 9 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT ended_at AS \"time\", throughput_eps::double precision AS \"Events / sec\" FROM stream_log WHERE $__timeFilter(ended_at) AND COALESCE(asset_type, 'Unknown') IN ($asset_type) AND status IN ($status) ORDER BY ended_at, stream_id"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "min": 0, "color": { "mode": "fixed", "fixedColor": "#2563EB" }, "custom": { "lineWidth": 2, "fillOpacity": 15 } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "single", "sort": "desc" } }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "End-to-end latency (s) & dropped events per micro-batch",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 11, "y": 9, "w": 9, "h": 9 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT ended_at AS \"time\", avg_latency_sec::double precision AS \"Avg latency (s)\", events_dropped::double precision AS \"Dropped events\" FROM stream_log WHERE $__timeFilter(ended_at) AND COALESCE(asset_type, 'Unknown') IN ($asset_type) AND status IN ($status) ORDER BY ended_at, stream_id"
+      }],
+      "fieldConfig": {
+        "defaults": { "min": 0, "custom": { "lineWidth": 2, "fillOpacity": 10 } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Avg latency (s)" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#8B5CF6" } }] },
+          { "matcher": { "id": "byName", "options": "Dropped events" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#EF4444" } }] }
+        ]
+      },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi", "sort": "desc" } }
+    },
+    {
+      "id": 13,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 18, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Micro-Batch Stream Log</div>"
+      }
+    },
+    {
+      "id": 14,
+      "type": "table",
+      "title": "Recent IoT streaming micro-batches",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 20, "w": 20, "h": 11 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT stream_id, ended_at, stream_name, source_file, asset_type, events_read, events_ingested, events_dropped, duration_sec, throughput_eps, avg_latency_sec, late_events, breach_events, status FROM v_stream_series WHERE $__timeFilter(ended_at) AND COALESCE(asset_type, 'Unknown') IN ($asset_type) AND status IN ($status) ORDER BY stream_id DESC LIMIT 200"
+      }],
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "options": { "showHeader": true, "cellHeight": "sm" }
+    }
+  ]
+}

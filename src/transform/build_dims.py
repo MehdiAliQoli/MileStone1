@@ -353,6 +353,168 @@ def load_dim_inventory_junk(con):
     return _count(con, "dim_inventory_junk") - before
 
 
+def load_dim_device(con):
+    if not _has_rows(con, "new_iot"):
+        return 0
+    before = _count(con, "dim_device")
+    con.execute("""
+        CREATE OR REPLACE TEMP TABLE src_device AS
+        SELECT deviceid AS device_id,
+               devicetype AS device_type,
+               assettype AS asset_type,
+               sourcestream AS source_stream,
+               m_num(storagemintempc) AS storage_min_temp_c,
+               m_num(storagemaxtempc) AS storage_max_temp_c,
+               m_num(maxhumiditypct) AS max_humidity_pct
+        FROM new_iot WHERE deviceid IS NOT NULL
+        QUALIFY row_number() OVER (PARTITION BY deviceid ORDER BY _row_id DESC) = 1
+    """)
+    con.execute("""
+        UPDATE dim_device d SET
+            device_type = s.device_type,
+            asset_type = s.asset_type,
+            source_stream = s.source_stream,
+            storage_min_temp_c = s.storage_min_temp_c,
+            storage_max_temp_c = s.storage_max_temp_c,
+            max_humidity_pct = s.max_humidity_pct
+        FROM src_device s WHERE d.device_id = s.device_id
+    """)
+    con.execute("""
+        INSERT INTO dim_device (
+            device_id, device_type, asset_type, source_stream,
+            storage_min_temp_c, storage_max_temp_c, max_humidity_pct)
+        SELECT s.device_id, s.device_type, s.asset_type, s.source_stream,
+               s.storage_min_temp_c, s.storage_max_temp_c, s.max_humidity_pct
+        FROM src_device s
+        WHERE NOT EXISTS (SELECT 1 FROM dim_device d WHERE d.device_id = s.device_id)
+    """)
+    return _count(con, "dim_device") - before
+
+
+def load_dim_vehicle(con):
+    if not _has_rows(con, "new_iot"):
+        return 0
+    before = _count(con, "dim_vehicle")
+    con.execute("""
+        CREATE OR REPLACE TEMP TABLE src_vehicle AS
+        SELECT i.deviceid AS vehicle_id,
+               COALESCE(c.carrier_id, d.carrierid) AS carrier_id,
+               COALESCE(c.carrier_name, d.carriername, 'Unknown') AS carrier_name,
+               COALESCE(c.transport_mode, d.transportmode, 'Road') AS transport_mode,
+               COALESCE(f.cold_chain_required_flag, m_flag(d.coldchainrequiredflag), 0) AS cold_chain_required_flag
+        FROM new_iot i
+        LEFT JOIN fact_manufacturer_delivery f ON f.shipment_id = i.shipmentid
+        LEFT JOIN dim_carrier c ON c.carrier_key = f.carrier_key
+        LEFT JOIN new_delivery d ON d.shipmentid = i.shipmentid
+        WHERE i.assettype = 'Shipment' AND i.deviceid IS NOT NULL
+        QUALIFY row_number() OVER (PARTITION BY i.deviceid ORDER BY i._row_id DESC) = 1
+    """)
+    con.execute("""
+        UPDATE dim_vehicle v SET
+            carrier_id = COALESCE(s.carrier_id, v.carrier_id),
+            carrier_name = COALESCE(s.carrier_name, v.carrier_name),
+            transport_mode = COALESCE(s.transport_mode, v.transport_mode),
+            cold_chain_required_flag = COALESCE(s.cold_chain_required_flag, v.cold_chain_required_flag)
+        FROM src_vehicle s WHERE v.vehicle_id = s.vehicle_id
+    """)
+    con.execute("""
+        INSERT INTO dim_vehicle (vehicle_id, carrier_id, carrier_name, transport_mode, cold_chain_required_flag)
+        SELECT s.vehicle_id, s.carrier_id, s.carrier_name, s.transport_mode, s.cold_chain_required_flag
+        FROM src_vehicle s
+        WHERE NOT EXISTS (SELECT 1 FROM dim_vehicle v WHERE v.vehicle_id = s.vehicle_id)
+    """)
+    return _count(con, "dim_vehicle") - before
+
+
+def load_dim_storage_zone(con):
+    if not _has_rows(con, "new_iot") and not _has_rows(con, "new_warehouse"):
+        return 0
+    before = _count(con, "dim_storage_zone")
+    if _has_rows(con, "new_warehouse"):
+        con.execute("""
+            CREATE OR REPLACE TEMP TABLE src_zone_wh AS
+            SELECT storagezoneid AS storage_zone_id,
+                   warehouseid AS warehouse_id,
+                   storagecondition AS storage_condition
+            FROM new_warehouse WHERE storagezoneid IS NOT NULL
+            QUALIFY row_number() OVER (PARTITION BY storagezoneid ORDER BY _row_id DESC) = 1
+        """)
+        con.execute("""
+            UPDATE dim_storage_zone z SET
+                warehouse_id = COALESCE(s.warehouse_id, z.warehouse_id),
+                storage_condition = COALESCE(s.storage_condition, z.storage_condition)
+            FROM src_zone_wh s WHERE z.storage_zone_id = s.storage_zone_id
+        """)
+        con.execute("""
+            INSERT INTO dim_storage_zone (storage_zone_id, warehouse_id, storage_condition)
+            SELECT s.storage_zone_id, s.warehouse_id, s.storage_condition
+            FROM src_zone_wh s
+            WHERE NOT EXISTS (SELECT 1 FROM dim_storage_zone z WHERE z.storage_zone_id = s.storage_zone_id)
+        """)
+    if _has_rows(con, "new_iot"):
+        con.execute("""
+            CREATE OR REPLACE TEMP TABLE src_zone_iot AS
+            SELECT storagezoneid AS storage_zone_id,
+                   warehouseid AS warehouse_id,
+                   CASE WHEN m_num(storagemaxtempc) <= 8 THEN '2-8 C'
+                        WHEN m_num(storagemaxtempc) <= 25 THEN '15-25 C'
+                        ELSE 'Controlled' END AS storage_condition,
+                   m_num(storagemintempc) AS storage_min_temp_c,
+                   m_num(storagemaxtempc) AS storage_max_temp_c,
+                   m_num(maxhumiditypct) AS max_humidity_pct
+            FROM new_iot WHERE storagezoneid IS NOT NULL
+            QUALIFY row_number() OVER (PARTITION BY storagezoneid ORDER BY _row_id DESC) = 1
+        """)
+        con.execute("""
+            UPDATE dim_storage_zone z SET
+                warehouse_id = COALESCE(s.warehouse_id, z.warehouse_id),
+                storage_condition = COALESCE(z.storage_condition, s.storage_condition),
+                storage_min_temp_c = s.storage_min_temp_c,
+                storage_max_temp_c = s.storage_max_temp_c,
+                max_humidity_pct = s.max_humidity_pct
+            FROM src_zone_iot s WHERE z.storage_zone_id = s.storage_zone_id
+        """)
+        con.execute("""
+            INSERT INTO dim_storage_zone (
+                storage_zone_id, warehouse_id, storage_condition,
+                storage_min_temp_c, storage_max_temp_c, max_humidity_pct)
+            SELECT s.storage_zone_id, s.warehouse_id, s.storage_condition,
+                   s.storage_min_temp_c, s.storage_max_temp_c, s.max_humidity_pct
+            FROM src_zone_iot s
+            WHERE NOT EXISTS (SELECT 1 FROM dim_storage_zone z WHERE z.storage_zone_id = s.storage_zone_id)
+        """)
+    return _count(con, "dim_storage_zone") - before
+
+
+def load_dim_alert_junk(con):
+    if not _has_rows(con, "new_iot"):
+        return 0
+    before = _count(con, "dim_alert_junk")
+    con.execute("""
+        INSERT INTO dim_alert_junk (
+            alert_severity, reading_quality, temperature_breach_flag,
+            humidity_breach_flag, threshold_breach_flag, door_open_flag, late_arrival_flag)
+        SELECT c.* FROM (
+            SELECT DISTINCT COALESCE(alertseverity, 'Unknown'),
+                   COALESCE(readingquality, 'Unknown'),
+                   COALESCE(m_flag(temperaturebreachflag), 0),
+                   COALESCE(m_flag(humiditybreachflag), 0),
+                   COALESCE(m_flag(thresholdbreachflag), 0),
+                   COALESCE(m_flag(dooropenflag), 0),
+                   COALESCE(m_flag(latearrivalflag), 0)
+            FROM new_iot
+        ) AS c(sev, rq, tb, hb, thb, dof, laf)
+        WHERE NOT EXISTS (
+            SELECT 1 FROM dim_alert_junk j
+            WHERE j.alert_severity = c.sev AND j.reading_quality = c.rq
+              AND j.temperature_breach_flag = c.tb AND j.humidity_breach_flag = c.hb
+              AND j.threshold_breach_flag = c.thb AND j.door_open_flag = c.dof
+              AND j.late_arrival_flag = c.laf
+        )
+    """)
+    return _count(con, "dim_alert_junk") - before
+
+
 DIM_STEPS = [
     ("dim_medicine (SCD2)", load_dim_medicine),
     ("dim_pharmacy", load_dim_pharmacy),
@@ -364,4 +526,8 @@ DIM_STEPS = [
     ("dim_carrier", load_dim_carrier),
     ("dim_production_batch", load_dim_production_batch),
     ("dim_inventory_junk", load_dim_inventory_junk),
+    ("dim_device", load_dim_device),
+    ("dim_vehicle", load_dim_vehicle),
+    ("dim_storage_zone", load_dim_storage_zone),
+    ("dim_alert_junk", load_dim_alert_junk),
 ]

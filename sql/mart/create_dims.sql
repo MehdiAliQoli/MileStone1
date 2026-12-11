@@ -20,6 +20,10 @@ CREATE SEQUENCE IF NOT EXISTS seq_plant;
 CREATE SEQUENCE IF NOT EXISTS seq_carrier;
 CREATE SEQUENCE IF NOT EXISTS seq_production_batch;
 CREATE SEQUENCE IF NOT EXISTS seq_inventory_junk;
+CREATE SEQUENCE IF NOT EXISTS seq_device;
+CREATE SEQUENCE IF NOT EXISTS seq_vehicle;
+CREATE SEQUENCE IF NOT EXISTS seq_storage_zone;
+CREATE SEQUENCE IF NOT EXISTS seq_alert_junk;
 
 -- ===== dim_date (role-playing: sales date, demand month) =====
 CREATE TABLE IF NOT EXISTS dim_date (
@@ -207,3 +211,61 @@ CREATE TABLE IF NOT EXISTS dim_inventory_junk (
 );
 INSERT OR IGNORE INTO dim_inventory_junk (inventory_junk_key, storage_zone_id, storage_condition, inventory_status, warehouse_activity_status)
 VALUES (-1, 'Unknown', 'Unknown', 'Unknown', 'Unknown');
+
+-- ===== Phase 3 Dimensions (IoT & Cold Chain Traceability) =====
+
+-- ===== dim_device (Type 1) =====
+CREATE TABLE IF NOT EXISTS dim_device (
+    device_key           INTEGER PRIMARY KEY DEFAULT nextval('seq_device'),
+    device_id            VARCHAR NOT NULL,
+    device_type          VARCHAR,
+    asset_type           VARCHAR,
+    source_stream        VARCHAR,
+    storage_min_temp_c   DECIMAL(18,4),
+    storage_max_temp_c   DECIMAL(18,4),
+    max_humidity_pct     DECIMAL(18,4)
+);
+INSERT OR IGNORE INTO dim_device (device_key, device_id, device_type, asset_type)
+VALUES (-1, 'UNKNOWN', 'Unknown', 'Unknown');
+
+-- ===== dim_vehicle (Type 1: in-transit IoT logger / transport unit) =====
+CREATE TABLE IF NOT EXISTS dim_vehicle (
+    vehicle_key              INTEGER PRIMARY KEY DEFAULT nextval('seq_vehicle'),
+    vehicle_id               VARCHAR NOT NULL,
+    carrier_id               VARCHAR,
+    carrier_name             VARCHAR,
+    transport_mode           VARCHAR,
+    cold_chain_required_flag TINYINT
+);
+INSERT OR IGNORE INTO dim_vehicle (vehicle_key, vehicle_id, carrier_name, transport_mode)
+VALUES (-1, 'UNKNOWN', 'Unknown', 'Unknown');
+
+-- ===== dim_storage_zone (Type 1) =====
+CREATE TABLE IF NOT EXISTS dim_storage_zone (
+    storage_zone_key     INTEGER PRIMARY KEY DEFAULT nextval('seq_storage_zone'),
+    storage_zone_id      VARCHAR NOT NULL,
+    warehouse_id         VARCHAR,
+    storage_condition    VARCHAR,
+    storage_min_temp_c   DECIMAL(18,4),
+    storage_max_temp_c   DECIMAL(18,4),
+    max_humidity_pct     DECIMAL(18,4)
+);
+INSERT OR IGNORE INTO dim_storage_zone (storage_zone_key, storage_zone_id, warehouse_id, storage_condition)
+VALUES (-1, 'UNKNOWN', 'UNKNOWN', 'Unknown');
+
+-- ===== dim_alert_junk (Junk dimension for IoT alert & breach flags) =====
+CREATE TABLE IF NOT EXISTS dim_alert_junk (
+    alert_junk_key           INTEGER PRIMARY KEY DEFAULT nextval('seq_alert_junk'),
+    alert_severity           VARCHAR,
+    reading_quality          VARCHAR,
+    temperature_breach_flag  TINYINT,
+    humidity_breach_flag     TINYINT,
+    threshold_breach_flag    TINYINT,
+    door_open_flag           TINYINT,
+    late_arrival_flag        TINYINT
+);
+INSERT OR IGNORE INTO dim_alert_junk (
+    alert_junk_key, alert_severity, reading_quality,
+    temperature_breach_flag, humidity_breach_flag, threshold_breach_flag,
+    door_open_flag, late_arrival_flag)
+VALUES (-1, 'Unknown', 'Unknown', 0, 0, 0, 0, 0);

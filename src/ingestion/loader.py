@@ -113,7 +113,7 @@ def load_file(path, move=True, detected_at=None):
         table = resolve_table(name)
         if table is None:
             raise ValueError(
-                f"No staging table mapped for file '{name}' (prefix not 01_/02_/03_/04_/05_/06_)"
+                f"No staging table mapped for file '{name}' (prefix not 01_/02_/03_/04_/05_/06_/07_)"
             )
 
         df = read_file(path)
@@ -153,6 +153,8 @@ def load_file(path, move=True, detected_at=None):
 def load_seed():
     init_schema()
     for f in sorted(SEED_DIR.glob("*.csv")):
+        if f.name.startswith("07_"):
+            continue   # 07_ is ingested by stream_loader.stream_seed()
         if resolve_table(f.name):
             load_file(f, move=False)   # seed files stay where they are
 

@@ -1,0 +1,275 @@
+{
+  "id": null,
+  "uid": "pharma-batch-traceability",
+  "title": "Cold Chain Batch Traceability & Quarantine Risk",
+  "tags": ["pharma", "phase-3", "traceability"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "time": { "from": "now-10y", "to": "now+2y" },
+  "editable": false,
+  "graphTooltip": 1,
+  "annotations": { "list": [] },
+  "templating": {
+    "list": [
+      {
+        "name": "qa_disposition",
+        "label": "QA disposition",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "query": "SELECT DISTINCT qa_disposition FROM bi_batch_traceability_risk ORDER BY 1",
+        "definition": "SELECT DISTINCT qa_disposition FROM bi_batch_traceability_risk ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "name": "region",
+        "label": "Region",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "query": "SELECT DISTINCT region FROM bi_batch_traceability_risk ORDER BY 1",
+        "definition": "SELECT DISTINCT region FROM bi_batch_traceability_risk ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "name": "warehouse_id",
+        "label": "Warehouse",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "query": "SELECT DISTINCT warehouse_name AS \"__text\", warehouse_id AS \"__value\" FROM bi_batch_traceability_risk WHERE warehouse_id IS NOT NULL ORDER BY 1",
+        "definition": "SELECT DISTINCT warehouse_name AS \"__text\", warehouse_id AS \"__value\" FROM bi_batch_traceability_risk WHERE warehouse_id IS NOT NULL ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "name": "therapeutic_class",
+        "label": "Therapeutic class",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "query": "SELECT DISTINCT therapeutic_class FROM bi_batch_traceability_risk ORDER BY 1",
+        "definition": "SELECT DISTINCT therapeutic_class FROM bi_batch_traceability_risk ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "options": [],
+        "hide": 0
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 0, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Headline KPIs · End-to-End Batch Traceability (Plant → Transit → Warehouse Stock)</div>"
+      }
+    },
+    {
+      "id": 2,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #7DB3FF;padding-bottom:4px\">Side KPIs</div>"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Exposed stock value",
+      "description": "Financial value of stocked warehouse inventory tied to batches with cold-chain excursions (Quarantine/Hold or Inspect).",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(at_risk_value_usd) FILTER (WHERE qa_disposition <> 'Cleared'), 0)::double precision AS value FROM bi_batch_traceability_risk WHERE qa_disposition IN ($qa_disposition) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#EF4444" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Quarantine / Hold batches",
+      "description": "Cold-chain batches flagged for immediate QA Hold due to in-transit temperature breaches.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 5, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COUNT(*) FILTER (WHERE qa_disposition = 'Quarantine / Hold')::double precision AS value FROM bi_batch_traceability_risk WHERE qa_disposition IN ($qa_disposition) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#D97706" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Inspect excursion batches",
+      "description": "Batches requiring QA inspection due to non-cold-chain transit or repeated warehouse zone breaches.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 10, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COUNT(*) FILTER (WHERE qa_disposition = 'Inspect Excursion')::double precision AS value FROM bi_batch_traceability_risk WHERE qa_disposition IN ($qa_disposition) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#F59E0B" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Cleared batch rate %",
+      "description": "Percentage of active stocked batch-warehouse allocations cleared with safe thermal history.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 15, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(100.0 * COUNT(*) FILTER (WHERE qa_disposition = 'Cleared') / NULLIF(COUNT(*), 0), 0)::double precision AS value FROM bi_batch_traceability_risk WHERE qa_disposition IN ($qa_disposition) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "percent", "decimals": 1, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#16A34A" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Exposed packs",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 20, "y": 2, "w": 4, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(current_available_packs) FILTER (WHERE qa_disposition <> 'Cleared'), 0)::double precision AS value FROM bi_batch_traceability_risk WHERE qa_disposition IN ($qa_disposition) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#2563EB" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 28 } }
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Batches traced",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 20, "y": 7, "w": 4, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COUNT(*)::double precision AS value FROM bi_batch_traceability_risk WHERE qa_disposition IN ($qa_disposition) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#7DB3FF" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 28 } }
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Avg batch yield %",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 20, "y": 12, "w": 4, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(AVG(yield_pct), 0)::double precision AS value FROM bi_batch_traceability_risk WHERE qa_disposition IN ($qa_disposition) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "percent", "decimals": 1, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#8B5CF6" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 28 } }
+    },
+    {
+      "id": 10,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 7, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Inventory Quarantine Exposure by Warehouse & Therapeutic Class</div>"
+      }
+    },
+    {
+      "id": 11,
+      "type": "barchart",
+      "title": "Stock value (USD) by warehouse and QA disposition",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 9, "w": 11, "h": 9 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT warehouse_name, COALESCE(SUM(at_risk_value_usd) FILTER (WHERE qa_disposition = 'Quarantine / Hold'), 0)::double precision AS \"Quarantine / Hold\", COALESCE(SUM(at_risk_value_usd) FILTER (WHERE qa_disposition = 'Inspect Excursion'), 0)::double precision AS \"Inspect Excursion\", COALESCE(SUM(at_risk_value_usd) FILTER (WHERE qa_disposition = 'Cleared'), 0)::double precision AS \"Cleared\" FROM bi_batch_traceability_risk WHERE qa_disposition IN ($qa_disposition) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class) GROUP BY warehouse_name ORDER BY SUM(at_risk_value_usd) DESC"
+      }],
+      "fieldConfig": {
+        "defaults": { "unit": "currencyUSD", "min": 0 },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Quarantine / Hold" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#EF4444" } }] },
+          { "matcher": { "id": "byName", "options": "Inspect Excursion" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#F59E0B" } }] },
+          { "matcher": { "id": "byName", "options": "Cleared" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#16A34A" } }] }
+        ]
+      },
+      "options": { "orientation": "horizontal", "xField": "warehouse_name", "showValue": "never", "stacking": "normal", "groupWidth": 0.7, "barWidth": 0.9, "tooltip": { "mode": "multi", "sort": "desc" }, "legend": { "showLegend": true, "placement": "bottom" } }
+    },
+    {
+      "id": 12,
+      "type": "barchart",
+      "title": "Exposed stock value (USD) by therapeutic class",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 11, "y": 9, "w": 9, "h": 9 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT therapeutic_class, COALESCE(SUM(at_risk_value_usd) FILTER (WHERE qa_disposition <> 'Cleared'), 0)::double precision AS exposed_value_usd FROM bi_batch_traceability_risk WHERE qa_disposition IN ($qa_disposition) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class) GROUP BY therapeutic_class ORDER BY exposed_value_usd DESC LIMIT 10"
+      }],
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "min": 0, "color": { "mode": "fixed", "fixedColor": "#8B5CF6" } }, "overrides": [] },
+      "options": { "orientation": "horizontal", "xField": "therapeutic_class", "showValue": "auto", "stacking": "none", "groupWidth": 0.7, "barWidth": 0.9, "tooltip": { "mode": "single", "sort": "desc" }, "legend": { "showLegend": false } }
+    },
+    {
+      "id": 13,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 18, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">End-to-End Batch Lineage & QA Action Queue</div>"
+      }
+    },
+    {
+      "id": 14,
+      "type": "table",
+      "title": "Production batch → shipment → IoT excursion → warehouse stock",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 20, "w": 20, "h": 12 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT production_batch_id, manufacturing_order_id, medicine_id, medicine_name, therapeutic_class, cold_chain_flag, plant_name, shipment_id, carrier_name, warehouse_name, region, yield_pct, transit_breaches, storage_breaches, max_recorded_temp_c, min_recorded_temp_c, current_available_packs, at_risk_value_usd, qa_disposition FROM bi_batch_traceability_risk WHERE qa_disposition IN ($qa_disposition) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND therapeutic_class IN ($therapeutic_class) ORDER BY at_risk_value_usd DESC, transit_breaches DESC LIMIT 300"
+      }],
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "options": { "showHeader": true, "cellHeight": "sm" }
+    }
+  ]
+}

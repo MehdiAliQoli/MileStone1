@@ -6,8 +6,11 @@
   "mfg_order_id": 1161,
   "mfg_batch_id": 1161,
   "mfg_last_date": "2026-03-20",
-  "delivery_shipment_id": 1977,
-  "delivery_last_date": "2026-04-26",
+  "delivery_shipment_id": 2057,
+  "delivery_last_date": "2026-05-10",
   "warehouse_snapshot_id": 130184,
-  "warehouse_last_date": "2026-03-31"
+  "warehouse_last_date": "2026-03-31",
+  "iot_reading_id": 305425,
+  "iot_seq_num": 312000,
+  "iot_last_ts": "2026-01-15T01:25:00Z"
 }

@@ -1,0 +1,326 @@
+{
+  "id": null,
+  "uid": "pharma-iot-excursions",
+  "title": "Temperature & Humidity Excursion Heatmaps",
+  "tags": ["pharma", "phase-3", "iot"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "time": { "from": "now-10y", "to": "now+2y" },
+  "editable": false,
+  "graphTooltip": 1,
+  "annotations": { "list": [] },
+  "templating": {
+    "list": [
+      {
+        "name": "asset_type",
+        "label": "Asset type",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "query": "SELECT DISTINCT asset_type FROM bi_iot_thermal_excursion ORDER BY 1",
+        "definition": "SELECT DISTINCT asset_type FROM bi_iot_thermal_excursion ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "name": "region",
+        "label": "Region",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "query": "SELECT DISTINCT region FROM bi_iot_thermal_excursion ORDER BY 1",
+        "definition": "SELECT DISTINCT region FROM bi_iot_thermal_excursion ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "name": "warehouse_id",
+        "label": "Warehouse",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "query": "SELECT DISTINCT warehouse_name AS \"__text\", warehouse_id AS \"__value\" FROM bi_iot_thermal_excursion WHERE warehouse_id IS NOT NULL ORDER BY 1",
+        "definition": "SELECT DISTINCT warehouse_name AS \"__text\", warehouse_id AS \"__value\" FROM bi_iot_thermal_excursion WHERE warehouse_id IS NOT NULL ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "name": "storage_condition",
+        "label": "Storage condition",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "query": "SELECT DISTINCT storage_condition FROM bi_iot_thermal_excursion ORDER BY 1",
+        "definition": "SELECT DISTINCT storage_condition FROM bi_iot_thermal_excursion ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "options": [],
+        "hide": 0
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 0, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Headline KPIs · Cold Chain Telemetry & Excursions</div>"
+      }
+    },
+    {
+      "id": 2,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #7DB3FF;padding-bottom:4px\">Side KPIs</div>"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Total readings",
+      "description": "Total IoT sensor readings collected across warehouse zones and in-transit shipments.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT event_date AS \"time\", SUM(reading_count)::double precision AS value FROM bi_iot_thermal_excursion WHERE $__timeFilter(event_date) AND asset_type IN ($asset_type) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND storage_condition IN ($storage_condition) GROUP BY event_date ORDER BY event_date"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#2563EB" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["sum"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "area", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Thermal breaches",
+      "description": "Sensor readings outside the allowed [StorageMinTempC, StorageMaxTempC] envelope.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 5, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT event_date AS \"time\", SUM(temp_breach_count)::double precision AS value FROM bi_iot_thermal_excursion WHERE $__timeFilter(event_date) AND asset_type IN ($asset_type) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND storage_condition IN ($storage_condition) GROUP BY event_date ORDER BY event_date"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#EF4444" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["sum"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "area", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Thermal compliance %",
+      "description": "Share of readings that stayed within both temperature and humidity thresholds.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 10, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(100.0 * (SUM(reading_count) - SUM(total_breach_count)) / NULLIF(SUM(reading_count), 0), 0)::double precision AS value FROM bi_iot_thermal_excursion WHERE $__timeFilter(event_date) AND asset_type IN ($asset_type) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND storage_condition IN ($storage_condition)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "percent", "decimals": 2, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#16A34A" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Excursion degree-hours",
+      "description": "Cumulative thermal deviation (degrees C × hours) outside allowed limits.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 15, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(excursion_degree_hours), 0)::double precision AS value FROM bi_iot_thermal_excursion WHERE $__timeFilter(event_date) AND asset_type IN ($asset_type) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND storage_condition IN ($storage_condition)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 1, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#D97706" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Humidity breaches",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 20, "y": 2, "w": 4, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(humidity_breach_count), 0)::double precision AS value FROM bi_iot_thermal_excursion WHERE $__timeFilter(event_date) AND asset_type IN ($asset_type) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND storage_condition IN ($storage_condition)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#F59E0B" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 28 } }
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Door-open events",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 20, "y": 7, "w": 4, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(door_open_events), 0)::double precision AS value FROM bi_iot_thermal_excursion WHERE $__timeFilter(event_date) AND asset_type IN ($asset_type) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND storage_condition IN ($storage_condition)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#8B5CF6" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 28 } }
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Active sensors",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 20, "y": 12, "w": 4, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COUNT(DISTINCT device_id)::double precision AS value FROM bi_iot_thermal_excursion WHERE $__timeFilter(event_date) AND asset_type IN ($asset_type) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND storage_condition IN ($storage_condition)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#7DB3FF" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 28 } }
+    },
+    {
+      "id": 10,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 7, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Excursion Trends & Hourly Profiles</div>"
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Daily temperature, humidity & door-open excursion trendlines",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 9, "w": 11, "h": 9 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT event_date AS \"time\", SUM(temp_breach_count)::double precision AS \"Temp breaches\", SUM(humidity_breach_count)::double precision AS \"Humidity breaches\", SUM(door_open_events)::double precision AS \"Door-open events\" FROM bi_iot_thermal_excursion WHERE $__timeFilter(event_date) AND asset_type IN ($asset_type) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND storage_condition IN ($storage_condition) GROUP BY event_date ORDER BY event_date"
+      }],
+      "fieldConfig": {
+        "defaults": { "unit": "short", "min": 0, "custom": { "lineWidth": 2, "fillOpacity": 12 } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Temp breaches" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#EF4444" } }] },
+          { "matcher": { "id": "byName", "options": "Humidity breaches" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#F59E0B" } }] },
+          { "matcher": { "id": "byName", "options": "Door-open events" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#8B5CF6" } }] }
+        ]
+      },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi", "sort": "desc" } }
+    },
+    {
+      "id": 12,
+      "type": "barchart",
+      "title": "Hourly excursion profile (00-23 UTC): Warehouse vs. In-Transit",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 11, "y": 9, "w": 9, "h": 9 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT LPAD(event_hour::text, 2, '0') || ':00' AS hour_utc, COALESCE(SUM(total_breach_count) FILTER (WHERE asset_type = 'WarehouseZone'), 0)::double precision AS \"Warehouse zones\", COALESCE(SUM(total_breach_count) FILTER (WHERE asset_type = 'Shipment'), 0)::double precision AS \"In-transit vehicles\" FROM bi_iot_thermal_excursion WHERE $__timeFilter(event_date) AND asset_type IN ($asset_type) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND storage_condition IN ($storage_condition) GROUP BY event_hour ORDER BY event_hour"
+      }],
+      "fieldConfig": {
+        "defaults": { "unit": "short", "min": 0 },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Warehouse zones" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#3B82F6" } }] },
+          { "matcher": { "id": "byName", "options": "In-transit vehicles" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#EF4444" } }] }
+        ]
+      },
+      "options": { "orientation": "vertical", "xField": "hour_utc", "showValue": "never", "stacking": "normal", "groupWidth": 0.75, "barWidth": 0.9, "tooltip": { "mode": "multi", "sort": "desc" }, "legend": { "showLegend": true, "placement": "bottom" } }
+    },
+    {
+      "id": 13,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 18, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Zone & Vehicle Excursion Hotspot Heatmap</div>"
+      }
+    },
+    {
+      "id": 14,
+      "type": "barchart",
+      "title": "Top 15 zones & vehicles by thermal + humidity breaches",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 20, "w": 11, "h": 9 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT zone_or_vehicle, SUM(temp_breach_count)::double precision AS \"Temp breaches\", SUM(humidity_breach_count)::double precision AS \"Humidity breaches\" FROM bi_iot_thermal_excursion WHERE $__timeFilter(event_date) AND asset_type IN ($asset_type) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND storage_condition IN ($storage_condition) GROUP BY zone_or_vehicle ORDER BY SUM(total_breach_count) DESC LIMIT 15"
+      }],
+      "fieldConfig": {
+        "defaults": { "unit": "short", "min": 0 },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Temp breaches" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#EF4444" } }] },
+          { "matcher": { "id": "byName", "options": "Humidity breaches" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#F59E0B" } }] }
+        ]
+      },
+      "options": { "orientation": "horizontal", "xField": "zone_or_vehicle", "showValue": "auto", "stacking": "normal", "groupWidth": 0.7, "barWidth": 0.9, "tooltip": { "mode": "multi", "sort": "desc" }, "legend": { "showLegend": true, "placement": "bottom" } }
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Average temperature (°C) trend by storage condition",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 11, "y": 20, "w": 9, "h": 9 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT event_date AS \"time\", storage_condition AS metric, ROUND(SUM(avg_temp_c * reading_count) / NULLIF(SUM(reading_count), 0), 2)::double precision AS value FROM bi_iot_thermal_excursion WHERE $__timeFilter(event_date) AND asset_type IN ($asset_type) AND region IN ($region) AND warehouse_id IN ($warehouse_id) AND storage_condition IN ($storage_condition) GROUP BY event_date, storage_condition ORDER BY event_date, storage_condition"
+      }],
+      "fieldConfig": { "defaults": { "unit": "celsius", "color": { "mode": "palette-classic" }, "custom": { "lineWidth": 2, "fillOpacity": 8 } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi", "sort": "desc" } }
+    },
+    {
+      "id": 16,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 29, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Recent Excursion Alert Log</div>"
+      }
+    },
+    {
+      "id": 17,
+      "type": "table",
+      "title": "Latest temperature & humidity breach events (with GPS & severity)",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 31, "w": 20, "h": 11 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT event_timestamp_utc, sensor_reading_id, asset_type, device_id, warehouse_name, zone_or_vehicle, shipment_id, temperature_c, storage_min_temp_c, storage_max_temp_c, temp_deviation_c, relative_humidity_pct, shock_g, door_open_flag, alert_severity, latitude, longitude FROM bi_iot_breach_events WHERE asset_type IN ($asset_type) AND region IN ($region) ORDER BY event_timestamp_utc DESC LIMIT 250"
+      }],
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "options": { "showHeader": true, "cellHeight": "sm" }
+    }
+  ]
+}

@@ -16,6 +16,10 @@ EXPORTS = {
     "bi_inventory_warehouse_daily": "bi_inventory_warehouse_daily.sql",
     "bi_near_expiry_risk": "bi_near_expiry_risk.sql",
     "bi_fefo_warehouse_zone": "bi_fefo_warehouse_zone.sql",
+    "bi_iot_thermal_excursion": "bi_iot_thermal_excursion.sql",
+    "bi_iot_breach_events": "bi_iot_breach_events.sql",
+    "bi_carrier_otif_freight": "bi_carrier_otif_freight.sql",
+    "bi_batch_traceability_risk": "bi_batch_traceability_risk.sql",
 }
 
 INTEGER_COLUMNS = {
@@ -51,6 +55,34 @@ INTEGER_COLUMNS = {
         "fefo_non_compliant_lots",
         "expired_packs",
         "damaged_packs",
+    ),
+    "bi_iot_thermal_excursion": (
+        "event_hour",
+        "reading_count",
+        "temp_breach_count",
+        "humidity_breach_count",
+        "total_breach_count",
+        "door_open_events",
+    ),
+    "bi_iot_breach_events": ("door_open_flag",),
+    "bi_carrier_otif_freight": (
+        "cold_chain_required",
+        "shipment_lines",
+        "on_time_lines",
+        "in_full_lines",
+        "otif_lines",
+        "excursion_shipments",
+        "shipped_packs",
+        "received_packs",
+        "damaged_packs",
+        "short_packs",
+    ),
+    "bi_batch_traceability_risk": (
+        "cold_chain_flag",
+        "otif_flag",
+        "transit_breaches",
+        "storage_breaches",
+        "current_available_packs",
     ),
 }
 
@@ -96,8 +128,9 @@ def publish():
                 """
                 INSERT INTO bi_refresh_log
                     (started_at, completed_at, sales_rows, demand_rows, velocity_rows,
-                     inventory_daily_rows, near_expiry_rows, fefo_zone_rows)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                     inventory_daily_rows, near_expiry_rows, fefo_zone_rows,
+                     iot_thermal_rows, iot_breach_rows, carrier_otif_rows, batch_trace_rows)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 (
                     started_at,
@@ -108,6 +141,10 @@ def publish():
                     len(exports["bi_inventory_warehouse_daily"]),
                     len(exports["bi_near_expiry_risk"]),
                     len(exports["bi_fefo_warehouse_zone"]),
+                    len(exports["bi_iot_thermal_excursion"]),
+                    len(exports["bi_iot_breach_events"]),
+                    len(exports["bi_carrier_otif_freight"]),
+                    len(exports["bi_batch_traceability_risk"]),
                 ),
             )
     finally:

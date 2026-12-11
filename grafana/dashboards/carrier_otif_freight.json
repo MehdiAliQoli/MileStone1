@@ -1,0 +1,298 @@
+{
+  "id": null,
+  "uid": "pharma-carrier-otif",
+  "title": "Carrier OTIF & Freight Cost Efficiency",
+  "tags": ["pharma", "phase-3", "logistics"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "time": { "from": "now-10y", "to": "now+2y" },
+  "editable": false,
+  "graphTooltip": 1,
+  "annotations": { "list": [] },
+  "templating": {
+    "list": [
+      {
+        "name": "region",
+        "label": "Region",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "query": "SELECT DISTINCT region FROM bi_carrier_otif_freight ORDER BY 1",
+        "definition": "SELECT DISTINCT region FROM bi_carrier_otif_freight ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "name": "carrier_name",
+        "label": "Carrier",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "query": "SELECT DISTINCT carrier_name FROM bi_carrier_otif_freight ORDER BY 1",
+        "definition": "SELECT DISTINCT carrier_name FROM bi_carrier_otif_freight ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "name": "transport_mode",
+        "label": "Transport mode",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "query": "SELECT DISTINCT transport_mode FROM bi_carrier_otif_freight ORDER BY 1",
+        "definition": "SELECT DISTINCT transport_mode FROM bi_carrier_otif_freight ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "options": [],
+        "hide": 0
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 0, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Headline KPIs · Carrier OTIF & Cold-Chain Freight</div>"
+      }
+    },
+    {
+      "id": 2,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #7DB3FF;padding-bottom:4px\">Side KPIs</div>"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Overall OTIF %",
+      "description": "Percentage of inbound shipment lines delivered both On-Time and In-Full.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(100.0 * SUM(otif_lines) / NULLIF(SUM(shipment_lines), 0), 0)::double precision AS value FROM bi_carrier_otif_freight WHERE $__timeFilter(dispatch_month) AND region IN ($region) AND carrier_name IN ($carrier_name) AND transport_mode IN ($transport_mode)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "percent", "decimals": 1, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#16A34A" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "On-Time %",
+      "description": "Share of shipment lines arriving on or before PromisedDeliveryDate.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 5, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(100.0 * SUM(on_time_lines) / NULLIF(SUM(shipment_lines), 0), 0)::double precision AS value FROM bi_carrier_otif_freight WHERE $__timeFilter(dispatch_month) AND region IN ($region) AND carrier_name IN ($carrier_name) AND transport_mode IN ($transport_mode)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "percent", "decimals": 1, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#2563EB" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "In-Full %",
+      "description": "Share of shipment lines received with zero short/damaged packs.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 10, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(100.0 * SUM(in_full_lines) / NULLIF(SUM(shipment_lines), 0), 0)::double precision AS value FROM bi_carrier_otif_freight WHERE $__timeFilter(dispatch_month) AND region IN ($region) AND carrier_name IN ($carrier_name) AND transport_mode IN ($transport_mode)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "percent", "decimals": 1, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#8B5CF6" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Excursion shipment %",
+      "description": "Percentage of deliveries experiencing a temperature/humidity breach in transit.",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 15, "y": 2, "w": 5, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(100.0 * SUM(excursion_shipments) / NULLIF(SUM(shipment_lines), 0), 0)::double precision AS value FROM bi_carrier_otif_freight WHERE $__timeFilter(dispatch_month) AND region IN ($region) AND carrier_name IN ($carrier_name) AND transport_mode IN ($transport_mode)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "percent", "decimals": 1, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#EF4444" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 32 } }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Freight spend",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 20, "y": 2, "w": 4, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(freight_cost_usd), 0)::double precision AS value FROM bi_carrier_otif_freight WHERE $__timeFilter(dispatch_month) AND region IN ($region) AND carrier_name IN ($carrier_name) AND transport_mode IN ($transport_mode)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 0, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#D97706" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 28 } }
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Freight / pack",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 20, "y": 7, "w": 4, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(freight_cost_usd) / NULLIF(SUM(shipped_packs), 0), 0)::double precision AS value FROM bi_carrier_otif_freight WHERE $__timeFilter(dispatch_month) AND region IN ($region) AND carrier_name IN ($carrier_name) AND transport_mode IN ($transport_mode)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 3, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#7DB3FF" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 28 } }
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Avg transit time",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 20, "y": 12, "w": 4, "h": 5 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT now() AS \"time\", COALESCE(SUM(avg_transit_hours * shipment_lines) / NULLIF(SUM(shipment_lines), 0), 0)::double precision AS value FROM bi_carrier_otif_freight WHERE $__timeFilter(dispatch_month) AND region IN ($region) AND carrier_name IN ($carrier_name) AND transport_mode IN ($transport_mode)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "h", "decimals": 1, "noValue": "-", "color": { "mode": "fixed", "fixedColor": "#3B82F6" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "auto", "text": { "titleSize": 13, "valueSize": 28 } }
+    },
+    {
+      "id": 10,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 7, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Delivery Reliability & Freight Trendlines</div>"
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Monthly OTIF % trend by carrier",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 9, "w": 11, "h": 9 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT dispatch_month AS \"time\", carrier_name AS metric, ROUND(100.0 * SUM(otif_lines) / NULLIF(SUM(shipment_lines), 0), 2)::double precision AS value FROM bi_carrier_otif_freight WHERE $__timeFilter(dispatch_month) AND region IN ($region) AND carrier_name IN ($carrier_name) AND transport_mode IN ($transport_mode) GROUP BY dispatch_month, carrier_name ORDER BY dispatch_month, carrier_name"
+      }],
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100, "color": { "mode": "palette-classic" }, "custom": { "lineWidth": 2, "fillOpacity": 8 } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi", "sort": "desc" } }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Monthly freight cost (USD) vs. freight per pack",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 11, "y": 9, "w": 9, "h": 9 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT dispatch_month AS \"time\", SUM(freight_cost_usd)::double precision AS \"Freight USD\" FROM bi_carrier_otif_freight WHERE $__timeFilter(dispatch_month) AND region IN ($region) AND carrier_name IN ($carrier_name) AND transport_mode IN ($transport_mode) GROUP BY dispatch_month ORDER BY dispatch_month"
+      }],
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "min": 0, "color": { "mode": "fixed", "fixedColor": "#2563EB" }, "custom": { "lineWidth": 2, "fillOpacity": 15 } }, "overrides": [] },
+      "options": { "legend": { "displayMode": "hidden", "placement": "bottom", "showLegend": false }, "tooltip": { "mode": "single", "sort": "desc" } }
+    },
+    {
+      "id": 13,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 18, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Carrier Comparison · OTIF vs. Cold-Chain Risk & Unit Cost</div>"
+      }
+    },
+    {
+      "id": 14,
+      "type": "barchart",
+      "title": "Carrier OTIF % vs. excursion rate %",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 20, "w": 11, "h": 9 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT carrier_name, ROUND(100.0 * SUM(otif_lines) / NULLIF(SUM(shipment_lines), 0), 2)::double precision AS \"OTIF %\", ROUND(100.0 * SUM(excursion_shipments) / NULLIF(SUM(shipment_lines), 0), 2)::double precision AS \"Excursion %\" FROM bi_carrier_otif_freight WHERE $__timeFilter(dispatch_month) AND region IN ($region) AND carrier_name IN ($carrier_name) AND transport_mode IN ($transport_mode) GROUP BY carrier_name ORDER BY \"OTIF %\" DESC"
+      }],
+      "fieldConfig": {
+        "defaults": { "unit": "percent", "min": 0 },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "OTIF %" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#16A34A" } }] },
+          { "matcher": { "id": "byName", "options": "Excursion %" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#EF4444" } }] }
+        ]
+      },
+      "options": { "orientation": "horizontal", "xField": "carrier_name", "showValue": "auto", "stacking": "none", "groupWidth": 0.7, "barWidth": 0.9, "tooltip": { "mode": "multi", "sort": "desc" }, "legend": { "showLegend": true, "placement": "bottom" } }
+    },
+    {
+      "id": 15,
+      "type": "barchart",
+      "title": "Freight cost per pack (USD) by carrier",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 11, "y": 20, "w": 9, "h": 9 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT carrier_name, ROUND(SUM(freight_cost_usd) / NULLIF(SUM(shipped_packs), 0), 4)::double precision AS freight_per_pack_usd FROM bi_carrier_otif_freight WHERE $__timeFilter(dispatch_month) AND region IN ($region) AND carrier_name IN ($carrier_name) AND transport_mode IN ($transport_mode) GROUP BY carrier_name ORDER BY freight_per_pack_usd DESC"
+      }],
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 3, "min": 0, "color": { "mode": "fixed", "fixedColor": "#8B5CF6" } }, "overrides": [] },
+      "options": { "orientation": "horizontal", "xField": "carrier_name", "showValue": "auto", "stacking": "none", "groupWidth": 0.7, "barWidth": 0.9, "tooltip": { "mode": "single", "sort": "desc" }, "legend": { "showLegend": false } }
+    },
+    {
+      "id": 16,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "x": 0, "y": 29, "w": 20, "h": 2 },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Carrier & Regional Lane Scorecard</div>"
+      }
+    },
+    {
+      "id": 17,
+      "type": "table",
+      "title": "Carrier performance by warehouse lane",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+      "gridPos": { "x": 0, "y": 31, "w": 20, "h": 11 },
+      "targets": [{
+        "refId": "A", "datasource": { "type": "grafana-postgresql-datasource", "uid": "staging_pg" },
+        "editorMode": "code", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT year_month, carrier_name, transport_mode, region, warehouse_name, shipment_lines, ROUND(100.0 * otif_lines / NULLIF(shipment_lines, 0), 1) AS otif_pct, ROUND(100.0 * on_time_lines / NULLIF(shipment_lines, 0), 1) AS on_time_pct, ROUND(100.0 * in_full_lines / NULLIF(shipment_lines, 0), 1) AS in_full_pct, ROUND(100.0 * excursion_shipments / NULLIF(shipment_lines, 0), 1) AS excursion_pct, shipped_packs, damaged_packs, freight_cost_usd, ROUND(freight_cost_usd / NULLIF(shipped_packs, 0), 4) AS freight_per_pack_usd, avg_transit_hours, avg_temp_c, max_shock_g FROM bi_carrier_otif_freight WHERE $__timeFilter(dispatch_month) AND region IN ($region) AND carrier_name IN ($carrier_name) AND transport_mode IN ($transport_mode) ORDER BY dispatch_month DESC, otif_pct ASC"
+      }],
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "options": { "showHeader": true, "cellHeight": "sm" }
+    }
+  ]
+}

@@ -24,6 +24,9 @@ CHECKS = [
     ("inventory snapshot rows = distinct snapshot IDs in staging",
      "SELECT count(*) FROM fact_inventory_snapshot",
      "SELECT count(DISTINCT inventorysnapshotid) FROM stg_warehouse"),
+    ("iot telemetry rows = distinct reading IDs in staging",
+     "SELECT count(*) FROM fact_iot_telemetry",
+     "SELECT count(DISTINCT sensorreadingid) FROM stg_iot_streaming"),
 ]
 
 ORPHANS = {   # these should all be 0
@@ -46,6 +49,9 @@ ORPHANS = {   # these should all be 0
     "inv: unknown medicine":    "SELECT count(*) FROM fact_inventory_snapshot WHERE medicine_key = -1",
     "inv: unknown warehouse":   "SELECT count(*) FROM fact_inventory_snapshot WHERE warehouse_key = -1",
     "inv: unknown lot":         "SELECT count(*) FROM fact_inventory_snapshot WHERE warehouse_lot_key = -1",
+    "iot: unknown event date":  "SELECT count(*) FROM fact_iot_telemetry WHERE event_date_key = -1",
+    "iot: unknown device":      "SELECT count(*) FROM fact_iot_telemetry WHERE device_key = -1",
+    "iot: unknown alert junk":  "SELECT count(*) FROM fact_iot_telemetry WHERE alert_junk_key = -1",
 }
 
 
@@ -83,8 +89,10 @@ def main():
         for table in ("dim_date", "dim_medicine", "dim_pharmacy", "dim_hospital", "dim_warehouse_lot",
                       "dim_sales_junk", "dim_warehouse", "dim_plant", "dim_carrier",
                       "dim_production_batch", "dim_inventory_junk",
+                      "dim_device", "dim_vehicle", "dim_storage_zone", "dim_alert_junk",
                       "fact_pharmacy_sales", "fact_hospital_demand",
-                      "fact_manufacturing", "fact_manufacturer_delivery", "fact_inventory_snapshot"):
+                      "fact_manufacturing", "fact_manufacturer_delivery", "fact_inventory_snapshot",
+                      "fact_iot_telemetry", "fact_hourly_thermal_exposure"):
             print(f"{table}: {con.execute(f'SELECT count(*) FROM {table}').fetchone()[0]}")
     finally:
         con.close()

@@ -1,0 +1,23 @@
+SELECT production_batch_id,
+       manufacturing_order_id,
+       medicine_id,
+       medicine_name,
+       therapeutic_class,
+       cold_chain_flag,
+       plant_name,
+       shipment_id,
+       carrier_name,
+       warehouse_id,
+       warehouse_name,
+       region,
+       yield_pct,
+       otif_flag,
+       transit_breaches,
+       storage_breaches,
+       CASE WHEN max_recorded_temp_c = -999 THEN NULL ELSE max_recorded_temp_c END AS max_recorded_temp_c,
+       CASE WHEN min_recorded_temp_c = 999  THEN NULL ELSE min_recorded_temp_c END AS min_recorded_temp_c,
+       current_available_packs,
+       at_risk_value_usd,
+       qa_disposition
+FROM agg_batch_traceability_risk
+ORDER BY at_risk_value_usd DESC, transit_breaches DESC, storage_breaches DESC;

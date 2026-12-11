@@ -1,0 +1,23 @@
+SELECT event_date,
+       year_month,
+       event_hour,
+       COALESCE(asset_type, 'Unknown') AS asset_type,
+       COALESCE(device_id, 'Unknown') AS device_id,
+       COALESCE(warehouse_id, 'TRANSIT') AS warehouse_id,
+       COALESCE(warehouse_name, 'In-Transit') AS warehouse_name,
+       COALESCE(region, 'In-Transit') AS region,
+       COALESCE(zone_or_vehicle, 'Unknown') AS zone_or_vehicle,
+       COALESCE(storage_condition, 'Controlled') AS storage_condition,
+       reading_count,
+       min_temp_c,
+       max_temp_c,
+       avg_temp_c,
+       avg_humidity_pct,
+       max_shock_g,
+       temp_breach_count,
+       humidity_breach_count,
+       total_breach_count,
+       door_open_events,
+       excursion_degree_hours
+FROM agg_thermal_excursion_daily
+ORDER BY event_date, event_hour, zone_or_vehicle;

@@ -14,6 +14,7 @@ SLICES = {
     "stg_warehouse": "new_warehouse",
     "stg_sales": "new_sales",
     "stg_hospital_demand": "new_demand",
+    "stg_iot_streaming": "new_iot",
 }
 
 
@@ -73,6 +74,11 @@ def stage_slices(con):
         if inv_count == 0:
             print("[backfill] fact_inventory_snapshot is empty; resetting stg_warehouse watermark to 0")
             wm["stg_warehouse"] = 0
+    if wm.get("stg_iot_streaming", 0) > 0:
+        iot_count = con.execute("SELECT count(*) FROM fact_iot_telemetry").fetchall()[0][0]
+        if iot_count == 0:
+            print("[backfill] fact_iot_telemetry is empty; resetting stg_iot_streaming watermark to 0")
+            wm["stg_iot_streaming"] = 0
 
     counts = {}
     for stg, tmp in SLICES.items():

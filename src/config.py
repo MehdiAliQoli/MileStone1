@@ -22,7 +22,7 @@ PG = dict(
     password=os.getenv("POSTGRES_PASSWORD", "pharma123"),
 )
 
-# file-name prefix -> staging table (Phase 1 + Phase 2 sources)
+# file-name prefix -> staging table (Phase 1 + Phase 2 + Phase 3 sources)
 FILE_TABLE_MAP = [
     ("01_", "stg_master"),
     ("02_", "stg_manufacturing"),
@@ -30,4 +30,5 @@ FILE_TABLE_MAP = [
     ("04_", "stg_warehouse"),
     ("05_", "stg_sales"),
     ("06_", "stg_hospital_demand"),
+    ("07_", "stg_iot_streaming"),
 ]

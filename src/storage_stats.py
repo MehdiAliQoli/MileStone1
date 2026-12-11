@@ -11,8 +11,10 @@ STAGING = [
     "stg_warehouse",
     "stg_sales",
     "stg_hospital_demand",
+    "stg_iot_streaming",
     "stg_rejects",
     "load_log",
+    "stream_log",
     "query_log",
 ]
 MART = [
@@ -27,16 +29,25 @@ MART = [
     "dim_carrier",
     "dim_production_batch",
     "dim_inventory_junk",
+    "dim_device",
+    "dim_vehicle",
+    "dim_storage_zone",
+    "dim_alert_junk",
     "fact_pharmacy_sales",
     "fact_hospital_demand",
     "fact_manufacturing",
     "fact_manufacturer_delivery",
     "fact_inventory_snapshot",
+    "fact_iot_telemetry",
+    "fact_hourly_thermal_exposure",
     "agg_sales_monthly",
     "agg_demand_monthly",
     "agg_inventory_daily_warehouse",
     "agg_near_expiry_latest",
     "agg_replenishment_otif_monthly",
+    "agg_thermal_excursion_daily",
+    "agg_carrier_otif_telemetry",
+    "agg_batch_traceability_risk",
 ]
 FACT_DATE_KEY = {
     "fact_pharmacy_sales": "sales_date_key",
@@ -44,6 +55,8 @@ FACT_DATE_KEY = {
     "fact_manufacturing": "order_date_key",
     "fact_manufacturer_delivery": "dispatch_date_key",
     "fact_inventory_snapshot": "snapshot_date_key",
+    "fact_iot_telemetry": "event_date_key",
+    "fact_hourly_thermal_exposure": "event_date_key",
 }
 
 DDL = """

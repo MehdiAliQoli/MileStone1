@@ -5,13 +5,19 @@ from airflow.operators.python import PythonOperator
 
 
 def refresh():
-    from src.query.optimize import export_inventory_partitioned_parquet, refresh_summaries
+    from src.query.optimize import (
+        export_inventory_partitioned_parquet,
+        export_iot_partitioned_parquet,
+        refresh_summaries,
+    )
     from src.transform.duck import connect
     con = connect()
     try:
         refresh_summaries(con)
         if con.execute("SELECT count(*) FROM fact_inventory_snapshot").fetchall()[0][0] > 0:
             export_inventory_partitioned_parquet(con)
+        if con.execute("SELECT count(*) FROM fact_iot_telemetry").fetchall()[0][0] > 0:
+            export_iot_partitioned_parquet(con)
     finally:
         con.close()
 
