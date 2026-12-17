@@ -41,12 +41,15 @@ CREATE TABLE IF NOT EXISTS dim_date (
     is_weekend    BOOLEAN
 );
 
-INSERT OR IGNORE INTO dim_date
+CREATE OR REPLACE MACRO calendar_dates(first_day, last_day) AS TABLE
 SELECT CAST(strftime(d, '%Y%m%d') AS INTEGER), d, year(d), quarter(d), month(d),
        monthname(d), strftime(d, '%Y-%m'), weekofyear(d), day(d), isodow(d),
        dayname(d), isodow(d) >= 6
 FROM (SELECT CAST(g AS DATE) AS d
-      FROM generate_series(DATE '2015-01-01', DATE '2035-12-31', INTERVAL 1 DAY) AS t(g));
+      FROM generate_series(first_day::DATE, last_day::DATE, INTERVAL 1 DAY) AS t(g));
+
+INSERT OR IGNORE INTO dim_date
+SELECT * FROM calendar_dates(DATE '2015-01-01', DATE '2035-12-31');
 
 INSERT OR IGNORE INTO dim_date VALUES
     (-1, NULL, NULL, NULL, NULL, 'Unknown', 'Unknown', NULL, NULL, NULL, 'Unknown', NULL);

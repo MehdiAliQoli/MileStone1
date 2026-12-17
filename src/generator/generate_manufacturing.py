@@ -23,7 +23,7 @@ OFFSET_DATE_COLS = [
 ]
 
 
-def generate(rows=100, window_days=30, seed=None):
+def generate(rows=100, window_days=30, seed=None, *, window_start=None):
     rng = np.random.default_rng(seed)
     src = c.read_seed("02_")
     state = c.load_state()
@@ -32,6 +32,8 @@ def generate(rows=100, window_days=30, seed=None):
     orig_order = pd.to_datetime(src["OrderDate"], format=fmt, errors="coerce")
     seed_max = orig_order.max()
     last = pd.Timestamp(state.get("mfg_last_date", seed_max))
+    if window_start is not None:
+        last = max(last, pd.Timestamp(window_start) - pd.Timedelta(days=1))
 
     idx = rng.integers(0, len(src), size=rows)
     out = src.iloc[idx].reset_index(drop=True)

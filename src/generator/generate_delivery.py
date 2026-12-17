@@ -6,7 +6,7 @@ import pandas as pd
 from src.generator import common as c
 
 
-def generate(rows=180, window_days=30, seed=None):
+def generate(rows=180, window_days=30, seed=None, *, window_start=None):
     rng = np.random.default_rng(seed)
     src = c.read_seed("03_")
     state = c.load_state()
@@ -15,6 +15,8 @@ def generate(rows=180, window_days=30, seed=None):
     orig_dispatch = pd.to_datetime(src["DispatchDate"], format=fmt, errors="coerce")
     seed_max = orig_dispatch.max()
     last = pd.Timestamp(state.get("delivery_last_date", seed_max))
+    if window_start is not None:
+        last = max(last, pd.Timestamp(window_start) - pd.Timedelta(days=1))
 
     idx = rng.integers(0, len(src), size=rows)
     out = src.iloc[idx].reset_index(drop=True)

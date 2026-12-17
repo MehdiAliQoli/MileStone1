@@ -9,7 +9,7 @@ MONEY_COLS = ["GrossSalesAmountUSD", "DiscountAmountUSD", "NetSalesAmountUSD",
               "CostOfGoodsSoldUSD", "GrossMarginUSD", "SalesTaxUSD"]
 
 
-def generate(rows=50_000, window_days=30, seed=None):
+def generate(rows=50_000, window_days=30, seed=None, *, window_start=None):
     rng = np.random.default_rng(seed)
     src = c.read_seed("05_")
     state = c.load_state()
@@ -17,6 +17,8 @@ def generate(rows=50_000, window_days=30, seed=None):
     fmt = c.detect_format(src["SalesDate"])
     seed_max = pd.to_datetime(src["SalesDate"], format=fmt, errors="coerce").max()
     last = pd.Timestamp(state.get("sales_last_date", seed_max))
+    if window_start is not None:
+        last = max(last, pd.Timestamp(window_start) - pd.Timedelta(days=1))
 
     out = src.sample(n=rows, replace=True,
                      random_state=int(rng.integers(10**9))).reset_index(drop=True)

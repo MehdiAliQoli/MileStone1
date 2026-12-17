@@ -6,7 +6,7 @@ import pandas as pd
 from src.generator import common as c
 
 
-def generate(rows=3_000, window_days=15, seed=None):
+def generate(rows=3_000, window_days=15, seed=None, *, window_start=None):
     rng = np.random.default_rng(seed)
     src = c.read_seed("04_")
     state = c.load_state()
@@ -14,6 +14,8 @@ def generate(rows=3_000, window_days=15, seed=None):
     fmt = c.detect_format(src["SnapshotDate"])
     seed_max = pd.to_datetime(src["SnapshotDate"], format=fmt, errors="coerce").max()
     last = pd.Timestamp(state.get("warehouse_last_date", seed_max))
+    if window_start is not None:
+        last = max(last, pd.Timestamp(window_start) - pd.Timedelta(days=1))
 
     # Sample unique warehouse-medicine-lot combos so each generated day has realistic coverage
     lot_pool = src.drop_duplicates(subset=["WarehouseID", "MedicineID", "WarehouseLotID"])

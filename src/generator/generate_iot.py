@@ -25,7 +25,7 @@ def _recent_shipments():
     return combined
 
 
-def generate(rows=6_000, window_days=7, seed=None):
+def generate(rows=6_000, window_days=7, seed=None, *, window_start=None, shipment_file=None):
     rng = np.random.default_rng(seed)
     src = c.read_seed("07_")
     state = c.load_state()
@@ -35,6 +35,8 @@ def generate(rows=6_000, window_days=7, seed=None):
     last = pd.Timestamp(state.get("iot_last_ts", seed_max))
     if last.tzinfo is None:
         last = last.tz_localize("UTC")
+    if window_start is not None:
+        last = max(last, pd.Timestamp(window_start, tz="UTC") - pd.Timedelta(hours=1))
 
     idx = rng.integers(0, len(src), size=rows)
     out = src.iloc[idx].reset_index(drop=True)
@@ -63,7 +65,10 @@ def generate(rows=6_000, window_days=7, seed=None):
     out["LateArrivalFlag"] = np.where(late_mask, "Y", "N")
 
     # Link Shipment sensor rows to the latest known ShipmentIDs (so new deliveries get telemetry)
-    ship_pool = _recent_shipments()
+    if shipment_file is None:
+        ship_pool = _recent_shipments()
+    else:
+        ship_pool = pd.read_csv(shipment_file, usecols=["ShipmentID", "SSCC18"], dtype=str)
     is_ship = out["AssetType"] == "Shipment"
     if len(ship_pool) > 0 and is_ship.any():
         pick = rng.integers(0, len(ship_pool), size=int(is_ship.sum()))

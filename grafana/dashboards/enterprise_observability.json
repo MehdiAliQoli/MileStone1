@@ -1,0 +1,926 @@
+{
+  "id": null,
+  "uid": "pharma-enterprise-operations",
+  "title": "Data Engineering Observability",
+  "tags": [
+    "pharma",
+    "phase-4",
+    "observability",
+    "operations"
+  ],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "version": 2,
+  "refresh": "30s",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 2
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Orchestration and data freshness</div>"
+      }
+    },
+    {
+      "id": 2,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 2
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #7DB3FF;padding-bottom:4px\">Side KPIs</div>"
+      }
+    },
+    {
+      "title": "Minutes since inventory publish",
+      "description": "A healthy steady-state cadence is one completion every 15 minutes.",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 2,
+        "w": 5,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "m",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3B82F6"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT round(extract(epoch FROM now() - max(published_at))/60,1) AS minutes FROM enterprise_refresh_log"
+        }
+      ],
+      "id": 3
+    },
+    {
+      "title": "Inventory publications",
+      "description": "",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 5,
+        "y": 2,
+        "w": 5,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#34D399"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) AS publications FROM enterprise_refresh_log WHERE $__timeFilter(published_at)"
+        }
+      ],
+      "id": 4
+    },
+    {
+      "title": "Failed task attempts",
+      "description": "",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 2,
+        "w": 5,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#F87171"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) AS failures FROM enterprise_task_attempt WHERE $__timeFilter(finished_at) AND task_id = ANY(ARRAY[${task:sqlstring}]::text[]) AND status = 'failed'"
+        }
+      ],
+      "id": 5
+    },
+    {
+      "title": "Task retries",
+      "description": "",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 2,
+        "w": 5,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#F59E0B"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) AS retries FROM enterprise_task_attempt WHERE $__timeFilter(finished_at) AND task_id = ANY(ARRAY[${task:sqlstring}]::text[]) AND status = 'up_for_retry'"
+        }
+      ],
+      "id": 6
+    },
+    {
+      "title": "Task attempts over 10 min",
+      "description": "",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 2,
+        "w": 4,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#A78BFA"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) AS slow_attempts FROM enterprise_task_attempt WHERE $__timeFilter(finished_at) AND task_id = ANY(ARRAY[${task:sqlstring}]::text[]) AND extract(epoch FROM finished_at-started_at) > sla_seconds"
+        }
+      ],
+      "id": 7
+    },
+    {
+      "title": "Generated batch files",
+      "description": "",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 7,
+        "w": 4,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#34D399"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) AS files FROM load_log WHERE strpos(source_file, '_gen_') > 0\nAND target_table <> 'stg_iot_streaming' AND $__timeFilter(started_at) AND target_table = ANY(ARRAY[${batch_source:sqlstring}]::text[])"
+        }
+      ],
+      "id": 8
+    },
+    {
+      "title": "Dropped IoT events",
+      "description": "",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 12,
+        "w": 4,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#F87171"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT coalesce(sum(events_dropped),0) AS events FROM stream_log WHERE $__timeFilter(started_at) AND COALESCE(asset_type, 'Unknown') = ANY(ARRAY[${asset_type:sqlstring}]::text[])"
+        }
+      ],
+      "id": 9
+    },
+    {
+      "id": 10,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 20,
+        "h": 2
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Batch ingestion and streaming throughput</div>"
+      }
+    },
+    {
+      "title": "Generated batch rows by source",
+      "description": "",
+      "type": "barchart",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 11,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "stacking": "none",
+        "xField": "Source",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT target_table AS \"Source\", sum(rows_loaded) AS \"Rows loaded\", sum(rows_rejected) AS \"Rejected\"\nFROM load_log WHERE strpos(source_file, '_gen_') > 0\nAND target_table <> 'stg_iot_streaming' AND $__timeFilter(started_at) AND target_table = ANY(ARRAY[${batch_source:sqlstring}]::text[])\nGROUP BY target_table ORDER BY sum(rows_loaded) DESC"
+        }
+      ],
+      "id": 11
+    },
+    {
+      "title": "IoT events per second",
+      "description": "",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 11,
+        "y": 9,
+        "w": 9,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT started_at AS time, throughput_eps AS \"Events per second\" FROM stream_log\n              WHERE $__timeFilter(started_at) AND status = 'success' ORDER BY started_at"
+        }
+      ],
+      "id": 12
+    },
+    {
+      "id": 13,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 20,
+        "h": 2
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Warehouse, query performance and refresh evidence</div>"
+      }
+    },
+    {
+      "title": "DuckDB warehouse size",
+      "description": "",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 7,
+        "h": 10
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT captured_at AS time, size_mb AS \"Warehouse MB\" FROM storage_stats\n              WHERE layer = 'warehouse' AND $__timeFilter(captured_at) ORDER BY captured_at"
+        }
+      ],
+      "id": 14
+    },
+    {
+      "title": "Constellation query duration",
+      "description": "",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 7,
+        "y": 20,
+        "w": 7,
+        "h": 10
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT executed_at AS time, duration_ms AS \"Execution time\" FROM query_log\n              WHERE $__timeFilter(executed_at) AND query_name = 'enterprise_inventory' AND status = 'success'\n              ORDER BY executed_at"
+        }
+      ],
+      "id": 15
+    },
+    {
+      "title": "Inventory rows by refresh",
+      "description": "",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 20,
+        "w": 6,
+        "h": 10
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT published_at AS time, inventory_rows AS \"Inventory rows\" FROM enterprise_refresh_log\n              WHERE $__timeFilter(published_at) ORDER BY published_at"
+        }
+      ],
+      "id": 16
+    },
+    {
+      "id": 17,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 20,
+        "h": 2
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Pipeline run details</div>"
+      }
+    },
+    {
+      "title": "Recent task attempts and errors",
+      "description": "",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 11
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT finished_at AS \"Finished\", run_id AS \"Run\", task_id AS \"Task\", attempt AS \"Attempt\",\n              status AS \"Status\", round(extract(epoch FROM finished_at-started_at),1) AS \"Seconds\",\n              error_message AS \"Error\" FROM enterprise_task_attempt WHERE $__timeFilter(finished_at) AND task_id = ANY(ARRAY[${task:sqlstring}]::text[]) ORDER BY finished_at DESC LIMIT 60"
+        }
+      ],
+      "id": 18
+    },
+    {
+      "title": "Recent telemetry drops and latency",
+      "description": "",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 8,
+        "h": 11
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT started_at AS \"Started\", events_ingested AS \"Ingested\", events_dropped AS \"Dropped\",\n              avg_latency_sec AS \"Latency (s)\", status AS \"Status\"\n              FROM stream_log WHERE $__timeFilter(started_at) AND COALESCE(asset_type, 'Unknown') = ANY(ARRAY[${asset_type:sqlstring}]::text[]) ORDER BY started_at DESC LIMIT 60"
+        }
+      ],
+      "id": 19
+    },
+    {
+      "title": "Generated batch loads by source",
+      "description": "",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 43,
+        "w": 20,
+        "h": 10
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT target_table AS \"Source\", count(*) AS \"Files\",\n              sum(rows_loaded) AS \"Rows loaded\", sum(rows_rejected) AS \"Rejected\",\n              count(*) FILTER (WHERE status = 'failed') AS \"Failures\",\n              round(avg(duration_sec)::numeric,2) AS \"Mean seconds\" FROM load_log\n              WHERE strpos(source_file, '_gen_') > 0 AND target_table <> 'stg_iot_streaming'\n                    AND $__timeFilter(started_at) AND target_table = ANY(ARRAY[${batch_source:sqlstring}]::text[]) GROUP BY target_table ORDER BY target_table"
+        }
+      ],
+      "id": 20
+    }
+  ],
+  "editable": false,
+  "templating": {
+    "list": [
+      {
+        "name": "batch_source",
+        "label": "Batch source",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "staging_pg"
+        },
+        "query": "SELECT DISTINCT target_table FROM load_log\n        WHERE strpos(source_file, '_gen_') > 0 AND target_table <> 'stg_iot_streaming' ORDER BY 1",
+        "definition": "SELECT DISTINCT target_table FROM load_log\n        WHERE strpos(source_file, '_gen_') > 0 AND target_table <> 'stg_iot_streaming' ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "name": "asset_type",
+        "label": "IoT asset type",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "staging_pg"
+        },
+        "query": "SELECT DISTINCT COALESCE(asset_type, 'Unknown') FROM stream_log ORDER BY 1",
+        "definition": "SELECT DISTINCT COALESCE(asset_type, 'Unknown') FROM stream_log ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "name": "task",
+        "label": "Airflow task",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "staging_pg"
+        },
+        "query": "SELECT DISTINCT task_id FROM enterprise_task_attempt ORDER BY 1",
+        "definition": "SELECT DISTINCT task_id FROM enterprise_task_attempt ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [],
+        "hide": 0
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "360-Degree Inventory Intelligence",
+      "type": "link",
+      "url": "/d/pharma-enterprise-inventory",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": false
+    }
+  ]
+}

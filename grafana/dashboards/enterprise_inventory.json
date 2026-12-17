@@ -1,0 +1,798 @@
+{
+  "id": null,
+  "uid": "pharma-enterprise-inventory",
+  "title": "360-Degree Inventory Intelligence",
+  "tags": [
+    "pharma",
+    "phase-4",
+    "inventory",
+    "bi"
+  ],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "version": 2,
+  "refresh": "30s",
+  "time": {
+    "from": "now-10y",
+    "to": "now+10y"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 2
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Inventory and cold-chain KPIs</div>"
+      }
+    },
+    {
+      "id": 2,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 2
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #7DB3FF;padding-bottom:4px\">Side KPIs</div>"
+      }
+    },
+    {
+      "title": "Available packs · latest stock month",
+      "description": "Sum of the last recorded snapshot for each lot and warehouse in the latest observed stock month.",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 2,
+        "w": 5,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3B82F6"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(available_packs) AS packs FROM bi_enterprise_inventory WHERE month = (SELECT max(month) FROM bi_enterprise_inventory WHERE $__timeFilter(month) AND therapeutic_class = ANY(ARRAY[${therapeutic_class:sqlstring}]::text[]) AND storage_requirement = ANY(ARRAY[${storage_requirement:sqlstring}]::text[]) AND medicine_id = ANY(ARRAY[${medicine:sqlstring}]::text[]) AND available_packs IS NOT NULL) AND therapeutic_class = ANY(ARRAY[${therapeutic_class:sqlstring}]::text[]) AND storage_requirement = ANY(ARRAY[${storage_requirement:sqlstring}]::text[]) AND medicine_id = ANY(ARRAY[${medicine:sqlstring}]::text[])"
+        }
+      ],
+      "id": 3
+    },
+    {
+      "title": "Stockout risk · latest stock month",
+      "description": "",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 5,
+        "y": 2,
+        "w": 5,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#F87171"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(stockout_risk_lots) AS lots FROM bi_enterprise_inventory WHERE month = (SELECT max(month) FROM bi_enterprise_inventory WHERE $__timeFilter(month) AND therapeutic_class = ANY(ARRAY[${therapeutic_class:sqlstring}]::text[]) AND storage_requirement = ANY(ARRAY[${storage_requirement:sqlstring}]::text[]) AND medicine_id = ANY(ARRAY[${medicine:sqlstring}]::text[]) AND available_packs IS NOT NULL) AND therapeutic_class = ANY(ARRAY[${therapeutic_class:sqlstring}]::text[]) AND storage_requirement = ANY(ARRAY[${storage_requirement:sqlstring}]::text[]) AND medicine_id = ANY(ARRAY[${medicine:sqlstring}]::text[])"
+        }
+      ],
+      "id": 4
+    },
+    {
+      "title": "Expiry exposure · next 30 days",
+      "description": "",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 2,
+        "w": 5,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#F59E0B"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(near_expiry_value_usd) AS value FROM bi_enterprise_inventory WHERE month = (SELECT max(month) FROM bi_enterprise_inventory WHERE $__timeFilter(month) AND therapeutic_class = ANY(ARRAY[${therapeutic_class:sqlstring}]::text[]) AND storage_requirement = ANY(ARRAY[${storage_requirement:sqlstring}]::text[]) AND medicine_id = ANY(ARRAY[${medicine:sqlstring}]::text[]) AND available_packs IS NOT NULL) AND therapeutic_class = ANY(ARRAY[${therapeutic_class:sqlstring}]::text[]) AND storage_requirement = ANY(ARRAY[${storage_requirement:sqlstring}]::text[]) AND medicine_id = ANY(ARRAY[${medicine:sqlstring}]::text[])"
+        }
+      ],
+      "id": 5
+    },
+    {
+      "title": "Hospital demand unfulfilled",
+      "description": "",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 2,
+        "w": 5,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#F59E0B"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT 100.0 * sum(unfulfilled_packs) / nullif(sum(requested_packs), 0) AS pct FROM bi_enterprise_inventory WHERE $__timeFilter(month) AND therapeutic_class = ANY(ARRAY[${therapeutic_class:sqlstring}]::text[]) AND storage_requirement = ANY(ARRAY[${storage_requirement:sqlstring}]::text[]) AND medicine_id = ANY(ARRAY[${medicine:sqlstring}]::text[])"
+        }
+      ],
+      "id": 6
+    },
+    {
+      "title": "Linked readings in breach",
+      "description": "Telemetry is attributed only when the shipment belongs to one known medicine.",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 2,
+        "w": 4,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#A78BFA"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT 100.0 * sum(breach_readings) / nullif(sum(tracked_readings), 0) AS pct FROM bi_enterprise_inventory WHERE $__timeFilter(month) AND therapeutic_class = ANY(ARRAY[${therapeutic_class:sqlstring}]::text[]) AND storage_requirement = ANY(ARRAY[${storage_requirement:sqlstring}]::text[]) AND medicine_id = ANY(ARRAY[${medicine:sqlstring}]::text[])"
+        }
+      ],
+      "id": 7
+    },
+    {
+      "title": "Near-expiry packs",
+      "description": "Available packs with 0–30 days to expiry in the latest observed stock month.",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 7,
+        "w": 4,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#F59E0B"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(near_expiry_packs) AS packs FROM bi_enterprise_inventory WHERE month = (SELECT max(month) FROM bi_enterprise_inventory WHERE $__timeFilter(month) AND therapeutic_class = ANY(ARRAY[${therapeutic_class:sqlstring}]::text[]) AND storage_requirement = ANY(ARRAY[${storage_requirement:sqlstring}]::text[]) AND medicine_id = ANY(ARRAY[${medicine:sqlstring}]::text[]) AND available_packs IS NOT NULL) AND therapeutic_class = ANY(ARRAY[${therapeutic_class:sqlstring}]::text[]) AND storage_requirement = ANY(ARRAY[${storage_requirement:sqlstring}]::text[]) AND medicine_id = ANY(ARRAY[${medicine:sqlstring}]::text[])"
+        }
+      ],
+      "id": 8
+    },
+    {
+      "title": "Overstock lots",
+      "description": "Lots above their overstock threshold in the latest observed stock month.",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 12,
+        "w": 4,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#60A5FA"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sum(overstock_lots) AS lots FROM bi_enterprise_inventory WHERE month = (SELECT max(month) FROM bi_enterprise_inventory WHERE $__timeFilter(month) AND therapeutic_class = ANY(ARRAY[${therapeutic_class:sqlstring}]::text[]) AND storage_requirement = ANY(ARRAY[${storage_requirement:sqlstring}]::text[]) AND medicine_id = ANY(ARRAY[${medicine:sqlstring}]::text[]) AND available_packs IS NOT NULL) AND therapeutic_class = ANY(ARRAY[${therapeutic_class:sqlstring}]::text[]) AND storage_requirement = ANY(ARRAY[${storage_requirement:sqlstring}]::text[]) AND medicine_id = ANY(ARRAY[${medicine:sqlstring}]::text[])"
+        }
+      ],
+      "id": 9
+    },
+    {
+      "id": 10,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 20,
+        "h": 2
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Supply, demand and stock trends</div>"
+      }
+    },
+    {
+      "title": "Monthly manufacturing, inbound and sales",
+      "description": "",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 11,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT month::timestamp AS time, sum(released_packs) AS \"Released\", sum(inbound_packs) AS \"Received\", sum(sold_packs) AS \"Sold\" FROM bi_enterprise_inventory WHERE $__timeFilter(month) AND therapeutic_class = ANY(ARRAY[${therapeutic_class:sqlstring}]::text[]) AND storage_requirement = ANY(ARRAY[${storage_requirement:sqlstring}]::text[]) AND medicine_id = ANY(ARRAY[${medicine:sqlstring}]::text[]) GROUP BY month ORDER BY month"
+        }
+      ],
+      "id": 11
+    },
+    {
+      "title": "Monthly hospital demand and observed stock",
+      "description": "",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 11,
+        "y": 9,
+        "w": 9,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT month::timestamp AS time, sum(requested_packs) AS \"Hospital requested\", sum(unfulfilled_packs) AS \"Hospital unfulfilled\", sum(available_packs) AS \"Available stock\" FROM bi_enterprise_inventory WHERE $__timeFilter(month) AND therapeutic_class = ANY(ARRAY[${therapeutic_class:sqlstring}]::text[]) AND storage_requirement = ANY(ARRAY[${storage_requirement:sqlstring}]::text[]) AND medicine_id = ANY(ARRAY[${medicine:sqlstring}]::text[]) GROUP BY month ORDER BY month"
+        }
+      ],
+      "id": 12
+    },
+    {
+      "id": 13,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 20,
+        "h": 2
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Lot risk and cold-chain trends</div>"
+      }
+    },
+    {
+      "title": "Medicines with the most lot risk",
+      "description": "",
+      "type": "barchart",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 11,
+        "h": 10
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "stacking": "none",
+        "xField": "Medicine",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT medicine_id || ' · ' || medicine_name AS \"Medicine\", stockout_risk_lots AS \"Stockout risk lots\",\n              overstock_lots AS \"Overstock lots\" FROM bi_enterprise_inventory WHERE month = (SELECT max(month) FROM bi_enterprise_inventory WHERE $__timeFilter(month) AND therapeutic_class = ANY(ARRAY[${therapeutic_class:sqlstring}]::text[]) AND storage_requirement = ANY(ARRAY[${storage_requirement:sqlstring}]::text[]) AND medicine_id = ANY(ARRAY[${medicine:sqlstring}]::text[]) AND available_packs IS NOT NULL) AND therapeutic_class = ANY(ARRAY[${therapeutic_class:sqlstring}]::text[]) AND storage_requirement = ANY(ARRAY[${storage_requirement:sqlstring}]::text[]) AND medicine_id = ANY(ARRAY[${medicine:sqlstring}]::text[])\n              AND (stockout_risk_lots > 0 OR overstock_lots > 0)\n              ORDER BY stockout_risk_lots + overstock_lots DESC, medicine_id LIMIT 12"
+        }
+      ],
+      "id": 14
+    },
+    {
+      "title": "Monthly cold-chain breach rate",
+      "description": "Share of shipment-linked IoT readings with a temperature, humidity or threshold breach.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 11,
+        "y": 20,
+        "w": 9,
+        "h": 10
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT month::timestamp AS time,\n       100.0 * sum(breach_readings) / nullif(sum(tracked_readings), 0) AS \"Linked readings in breach\"\nFROM bi_enterprise_inventory WHERE $__timeFilter(month) AND therapeutic_class = ANY(ARRAY[${therapeutic_class:sqlstring}]::text[]) AND storage_requirement = ANY(ARRAY[${storage_requirement:sqlstring}]::text[]) AND medicine_id = ANY(ARRAY[${medicine:sqlstring}]::text[])\nGROUP BY month HAVING sum(tracked_readings) > 0 ORDER BY month"
+        }
+      ],
+      "id": 15
+    },
+    {
+      "id": 16,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 20,
+        "h": 2
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9;border-bottom:3px solid #3B82F6;padding-bottom:4px\">Medicine and month details</div>"
+      }
+    },
+    {
+      "title": "Inventory decisions by medicine and month",
+      "description": "",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "staging_pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 20,
+        "h": 11
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "staging_pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT month AS \"Month\", medicine_id AS \"SKU\", medicine_name AS \"Medicine\",\n              available_packs AS \"Stock\", unfulfilled_packs AS \"Unfulfilled\",\n              near_expiry_packs AS \"Near expiry\", breach_readings AS \"Breach readings\",\n              tracked_readings AS \"Linked readings\" FROM bi_enterprise_inventory WHERE $__timeFilter(month) AND therapeutic_class = ANY(ARRAY[${therapeutic_class:sqlstring}]::text[]) AND storage_requirement = ANY(ARRAY[${storage_requirement:sqlstring}]::text[]) AND medicine_id = ANY(ARRAY[${medicine:sqlstring}]::text[])\n              AND (unfulfilled_packs > 0 OR near_expiry_packs > 0 OR breach_readings > 0)\n              ORDER BY month DESC, unfulfilled_packs DESC, near_expiry_packs DESC, medicine_id LIMIT 100"
+        }
+      ],
+      "id": 17
+    }
+  ],
+  "editable": false,
+  "templating": {
+    "list": [
+      {
+        "name": "therapeutic_class",
+        "label": "Therapeutic class",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "staging_pg"
+        },
+        "query": "SELECT DISTINCT therapeutic_class FROM bi_enterprise_inventory ORDER BY 1",
+        "definition": "SELECT DISTINCT therapeutic_class FROM bi_enterprise_inventory ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "name": "medicine",
+        "label": "Medicine",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "staging_pg"
+        },
+        "query": "\n        SELECT DISTINCT medicine_id || ' · ' || medicine_name AS \"__text\", medicine_id AS \"__value\"\n        FROM bi_enterprise_inventory WHERE therapeutic_class = ANY(ARRAY[${therapeutic_class:sqlstring}]::text[]) ORDER BY 1",
+        "definition": "\n        SELECT DISTINCT medicine_id || ' · ' || medicine_name AS \"__text\", medicine_id AS \"__value\"\n        FROM bi_enterprise_inventory WHERE therapeutic_class = ANY(ARRAY[${therapeutic_class:sqlstring}]::text[]) ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "name": "storage_requirement",
+        "label": "Storage requirement",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "staging_pg"
+        },
+        "query": "SELECT DISTINCT storage_requirement FROM bi_enterprise_inventory ORDER BY 1",
+        "definition": "SELECT DISTINCT storage_requirement FROM bi_enterprise_inventory ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [],
+        "hide": 0
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "Data Engineering Observability",
+      "type": "link",
+      "url": "/d/pharma-enterprise-operations",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": false
+    }
+  ]
+}
